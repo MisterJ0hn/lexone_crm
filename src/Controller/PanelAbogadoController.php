@@ -13,6 +13,7 @@ use App\Entity\AgendaObservacion;
 use App\Entity\Causa;
 use App\Entity\Cliente;
 use App\Entity\Contrato;
+use App\Entity\ContratoNota;
 use App\Entity\Cuenta;
 use App\Entity\Empresa;
 use App\Entity\Pais;
@@ -37,6 +38,7 @@ use App\Repository\RegionRepository;
 use App\Entity\ContratoTemplate;
 use App\Repository\ContratoTemplateRepository;
 use App\Repository\TipoClienteRepository;
+use DateTime;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -689,8 +691,17 @@ class PanelAbogadoController extends AbstractController
             }
 
             $contrato->setUsuarioRegistro($user);
+            
 
             $entityManager->persist($contrato);
+
+            
+            $contrato_nota=new ContratoNota();
+            $contrato_nota->setContrato($contrato);
+            $contrato_nota->setObservacion($contrato->getObservacion());
+            
+             $entityManager->persist($contrato_nota);
+
             $entityManager->flush();
 
             
