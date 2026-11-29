@@ -699,7 +699,7 @@ class PanelAbogadoController extends AbstractController
             $contrato_nota=new ContratoNota();
             $contrato_nota->setContrato($contrato);
             $contrato_nota->setObservacion($contrato->getObservacion());
-            
+            $contrato_nota->setUsuario($user);
              $entityManager->persist($contrato_nota);
 
             $entityManager->flush();

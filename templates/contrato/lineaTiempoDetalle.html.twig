@@ -50,18 +50,7 @@
                                     </div>
                                 </div>
                             {% endfor %}
-                                 <div>
-                                    <i class="fa fa-comments bg-blue"></i>
-                                    <div class="timeline-item">
-                                        <span class="time"><i class="fas fa-clock"></i>{{ contrato.fechaCreacion | date('Y-m-d H:i') }}</span>
-                                        <h3 class="timeline-header"><a href="#">{{ contrato.agenda.abogado?contrato.agenda.abogado.nombre:''}}</a> <!-- usuario --> </h3>
-
-                                        <div class="timeline-body">
-                                            {{ contrato.observacion | raw }}
-                                        </div>
-                                    
-                                    </div>
-                                </div>
+                                 
                             </div>
                         </div>
                         
