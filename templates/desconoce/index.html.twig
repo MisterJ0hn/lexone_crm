@@ -68,15 +68,7 @@
                 <thead>
                     <tr>
                         <th>{{ knp_pagination_sortable(contratos, 'Materia', 'agenda.cuenta') }} {% if contratos.isSorted('agenda.cuenta') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <!--<th>{{ knp_pagination_sortable(contratos, 'Folio', 'folio') }} {% if contratos.isSorted('folio') %} <i class="fas fa-sort"></i>{% endif %}</th>-->
                         <th >{{ knp_pagination_sortable(contratos, 'Cliente', 'cliente.nombre') }} {% if contratos.isSorted('cliente.nombre') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                       <!-- <th>{{ knp_pagination_sortable(contratos, 'Agendador', 'agenda.agendador') }} {% if contratos.isSorted('agenda.agendador') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <th>{{ knp_pagination_sortable(contratos, 'Abogado', 'agenda.abogado') }} {% if contratos.isSorted('agenda.abogado') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <th>{{ knp_pagination_sortable(contratos, 'Tramitador', 'tramitador') }} {% if contratos.isSorted('tramitador') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        <th>{{ knp_pagination_sortable(contratos, 'Sucursal', 'sucursal') }} {% if contratos.isSorted('sucursal') %} <i class="fas fa-sort"></i>{% endif %}</th>
-                        
-                        <th>Estado</th>-->
-
                         <th style="text-align:center">{{ knp_pagination_sortable(contratos, 'Fecha Contrato', 'fechaCreacion') }} {% if contratos.isSorted('fechaCreacion') %} <i class="fas fa-sort"></i>{% endif %}</th>
                         <th style="text-align:center">{{ knp_pagination_sortable(contratos, 'Aviso Termino', 'fechaDesite') }} {% if contratos.isSorted('fechaDesiste') %} <i class="fas fa-sort"></i>{% endif %}</th>
                                          
@@ -89,13 +81,9 @@
                 {% for contrato in contratos %}
                     <tr>
                         <td>{{contrato.agenda.cuenta.nombre}}</td>
-                       <!-- <td>{{ contrato.folio }}</td>-->
+    
                         <td>{{ contrato.cliente.nombre }}</td>
-                      <!-- <td>{{ contrato.agenda.agendador.nombre }}</td>
-                        <td>{{ contrato.agenda.abogado? contrato.agenda.abogado.nombre:'' }}</td>
-                        <td>{{ contrato.usuarioRegistro?contrato.usuarioRegistro.nombre:'' }}</td>
-                        <td>{{ contrato.sucursal}}</td>
-                        <td>{{ contrato.agenda.status.nombre}}</td>-->
+                
                         <td align="center">{{ contrato.fechaCreacion|date('d-m-Y H:i') }}</td>
                         <td align="center">{{ contrato.fechaDesiste ? contrato.fechaDesiste|date('d-m-Y H:i'): '' }}</td>
                        <td>

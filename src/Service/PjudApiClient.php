@@ -373,14 +373,16 @@ class PjudApiClient
         }
 
         $estadoNorm = $detalle ? mb_strtolower(trim((string) ($detalle['estado'] ?? ''))) : '';
-        if (in_array($estadoNorm, self::ESTADOS_ERROR, true)) {
+        // En error la última sincronización falló, pero lo ya guardado (días anteriores) se sigue mostrando.
+        $enError = in_array($estadoNorm, self::ESTADOS_ERROR, true);
+        if ($enError && $soloEstado) {
             return ['estado' => 'error', 'mensaje' => self::MSG_ERROR_SYNC, 'detalle_estado' => $detalleEstado, 'ultimo_error' => $ultimoError];
         }
 
         $cuadernos = $detalle['cuadernos'] ?? [];
-        $sincronizando = $detalle === null
+        $sincronizando = !$enError && ($detalle === null
             || in_array($estadoNorm, self::ESTADOS_SINCRONIZANDO, true)
-            || ($cfg['cuadernos'] && !$cuadernos);
+            || ($cfg['cuadernos'] && !$cuadernos));
 
         if ($soloEstado) {
             // El PJUD aún no la tiene (404): nunca se ha sincronizado, no es "sincronizando".
@@ -395,8 +397,8 @@ class PjudApiClient
 
         $identificador = $detalle['identificador'] ?? null;
         $resultado = [
-            'estado' => $sincronizando ? 'sincronizando' : 'listo',
-            'mensaje' => $sincronizando ? self::MSG_SINCRONIZANDO : null,
+            'estado' => $enError ? 'error' : ($sincronizando ? 'sincronizando' : 'listo'),
+            'mensaje' => $enError ? self::MSG_ERROR_SYNC : ($sincronizando ? self::MSG_SINCRONIZANDO : null),
             'detalle_estado' => $detalleEstado,
             'ultimo_error' => $ultimoError,
             'diagnostico' => $diagnostico,
@@ -415,7 +417,7 @@ class PjudApiClient
                 ]);
             } catch (PjudApiException $e) {
                 // Mientras sincroniza, los movimientos pueden no estar listos: se devuelve la cabecera sola.
-                if (!$sincronizando) {
+                if (!$sincronizando && !$enError) {
                     throw $e;
                 }
                 return $resultado;

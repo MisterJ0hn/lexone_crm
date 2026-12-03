@@ -10,7 +10,7 @@ services:
       APP_DEBUG: "0"
       # La base de datos vive en la maquina local (host), no en un contenedor.
       # host.docker.internal resuelve al host desde dentro del contenedor.
-      DATABASE_URL: "mysql://lexone_crm:@3[CJ;i7hm9]@mysql:3306/lexone_crm?serverVersion=8.0&charset=utf8mb4"
+      DATABASE_URL: "mysql://lexone_crm:%403%5BCJ%3Bi7hm9%5D@host.docker.internal:3306/lexone_crm?serverVersion=8.0&charset=utf8mb4"
       WKHTMLTOPDF_PATH: /usr/bin/wkhtmltopdf
       WKHTMLTOIMAGE_PATH: /usr/bin/wkhtmltoimage
     extra_hosts:

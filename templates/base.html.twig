@@ -199,70 +199,110 @@
 
                 $(".ocultar-campo").hide();
 
-                // Cierre de sesión por inactividad: tiempo fijo definido en config/services.yaml (sesion_inactividad_min).
-                // Antes de cerrar, se avisa y se pregunta si se desea continuar.
+                // Cierre de sesión por inactividad. Tiempos en config/services.yaml
+                // (sesion_inactividad_min y sesion_aviso_seg). La última actividad se comparte entre pestañas
+                // vía localStorage: la actividad en cualquiera reinicia a todas y el aviso se cierra en todas
+                // cuando se elige "continuar" en una. Se calcula con marcas de tiempo (no con setTimeout largo),
+                // así no se desfasa en pestañas en segundo plano.
                 (function () {
                     var minutos = {{ sesion_inactividad_min|default(0)|number_format(0, '', '') }};
                     if (minutos <= 0) { return; }
                     var logout = '{{ path('app_logout') }}';
                     var keepalive = '{{ path('app_sesion_keepalive') }}';
                     var totalMs = minutos * 60000;
-                    var avisoMs = Math.min(60000, totalMs / 2);   // el aviso aparece antes de vencer
-                    var timer = null;
+                    var avisoMs = Math.min({{ sesion_aviso_seg|default(60)|number_format(0, '', '') }} * 1000, totalMs / 2);
+                    var KEY = 'lexone_ultima_actividad';
+                    var KEY_FIN = 'lexone_sesion_cerrada';
+                    var local = Date.now();       // respaldo si localStorage no está disponible
                     var avisoAbierto = false;
+                    var vistoAlAbrir = 0;
+                    var ultimoEscrito = 0;
+                    var cerrando = false;
 
-                    function cerrar() { window.location.href = logout; }
-
-                    function reiniciar() {
-                        if (avisoAbierto) { return; }
-                        clearTimeout(timer);
-                        timer = setTimeout(preguntar, totalMs - avisoMs);
+                    function leer() {
+                        try { return Number(localStorage.getItem(KEY)) || local; } catch (e) { return local; }
+                    }
+                    function escribir(t) {
+                        local = t;
+                        try { localStorage.setItem(KEY, String(t)); } catch (e) {}
+                    }
+                    function cerrar() {
+                        if (cerrando) { return; }
+                        cerrando = true;
+                        try { localStorage.setItem(KEY_FIN, String(Date.now())); } catch (e) {}
+                        window.location.href = logout;
                     }
 
-                    function preguntar() {
+                    // Actividad del usuario: se ignora mientras el aviso está abierto (hay que responder con un botón).
+                    function actividad() {
+                        if (avisoAbierto || cerrando) { return; }
+                        var ahora = Date.now();
+                        if (ahora - ultimoEscrito < 1000) { return; }   // evita escribir en cada mousemove
+                        ultimoEscrito = ahora;
+                        escribir(ahora);
+                    }
+
+                    function mostrarAviso() {
                         avisoAbierto = true;
-                        var restante = Math.ceil(avisoMs / 1000);
+                        vistoAlAbrir = leer();
                         Swal.fire({
                             title: 'Su sesión está por expirar',
-                            html: 'Se cerrará por inactividad en <b></b> segundos.<br>¿Desea continuar?',
+                            html: 'Tu sesión está por expirar debido a inactividad. Se cerrará en <b></b> segundos.<br>¿Deseas continuar trabajando?',
                             icon: 'warning',
                             showCancelButton: true,
-                            confirmButtonText: 'Sí, continuar',
-                            cancelButtonText: 'No, cerrar sesión',
+                            confirmButtonText: 'Continuar sesión',
+                            cancelButtonText: 'Cerrar sesión',
                             allowOutsideClick: false,
-                            allowEscapeKey: false,
-                            timer: avisoMs,
-                            timerProgressBar: true,
-                            didOpen: function () {
-                                var b = Swal.getHtmlContainer().querySelector('b');
-                                b.textContent = restante;
-                                var intervalo = setInterval(function () {
-                                    var ms = Swal.getTimerLeft();
-                                    if (ms === undefined || ms === null) { clearInterval(intervalo); return; }
-                                    b.textContent = Math.ceil(ms / 1000);
-                                }, 500);
-                            }
+                            allowEscapeKey: false
                         }).then(function (r) {
                             if (r.isConfirmed) {
-                                // Renueva la sesión en el servidor y reinicia el contador.
+                                // Renueva la sesión en el servidor y reinicia el contador en todas las pestañas.
                                 fetch(keepalive, { method: 'POST', credentials: 'same-origin' })
                                     .then(function (resp) {
                                         if (resp.status === 401) { cerrar(); return; }
                                         avisoAbierto = false;
-                                        reiniciar();
+                                        ultimoEscrito = Date.now();
+                                        escribir(ultimoEscrito);
                                     })
-                                    .catch(function () { avisoAbierto = false; reiniciar(); });
-                            } else {
-                                // "No" o se acabó el tiempo del aviso.
+                                    .catch(function () {
+                                        avisoAbierto = false;
+                                        ultimoEscrito = Date.now();
+                                        escribir(ultimoEscrito);
+                                    });
+                            } else if (r.dismiss === Swal.DismissReason.cancel) {
                                 cerrar();
+                            } else {
+                                // Cerrado por código: otra pestaña renovó la sesión.
+                                avisoAbierto = false;
                             }
                         });
                     }
 
-                    ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(function (ev) {
-                        document.addEventListener(ev, reiniciar, { passive: true });
+                    // Un solo temporizador por pestaña.
+                    setInterval(function () {
+                        if (cerrando) { return; }
+                        var ultima = leer();
+                        var restanteMs = ultima + totalMs - Date.now();
+                        if (avisoAbierto) {
+                            if (leer() > vistoAlAbrir) { Swal.close(); return; }   // otra pestaña continuó
+                            if (restanteMs <= 0) { cerrar(); return; }
+                            var b = Swal.getHtmlContainer() && Swal.getHtmlContainer().querySelector('b');
+                            if (b) { b.textContent = Math.ceil(restanteMs / 1000); }
+                        } else if (restanteMs <= avisoMs) {
+                            if (restanteMs <= 0) { cerrar(); } else { mostrarAviso(); }
+                        }
+                    }, 1000);
+
+                    // Otra pestaña cerró la sesión: esta también va al login.
+                    window.addEventListener('storage', function (e) {
+                        if (e.key === KEY_FIN && e.newValue && !cerrando) { cerrando = true; window.location.href = logout; }
                     });
-                    reiniciar();
+
+                    ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(function (ev) {
+                        document.addEventListener(ev, actividad, { passive: true });
+                    });
+                    ultimoEscrito = Date.now();
+                    escribir(ultimoEscrito);   // cargar una página cuenta como actividad
                 })();
                 $( "form" ).submit(function( event ) {
                     // Formularios que abren en otra pestaña (p.ej. previsualizar PDF) no deben bloquear la página.

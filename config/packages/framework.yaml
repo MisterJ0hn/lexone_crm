@@ -10,6 +10,8 @@ framework:
         handler_id: null
         cookie_secure: auto
         cookie_samesite: lax
+        # Sin esto rige el de php.ini (24 min) y el servidor podría expirar antes que el aviso del cliente.
+        gc_maxlifetime: '%sesion_gc_seg%'
         storage_factory_id: session.storage.factory.native
 
     #esi: true

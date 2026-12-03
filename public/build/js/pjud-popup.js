@@ -429,7 +429,7 @@
                 (d.diagnostico ? '<div class="small mt-1">' + esc(d.diagnostico) + '</div>' : '') +
                 '<button type="button" class="btn btn-outline-secondary btn-sm mt-2" data-pjud-accion="actualizar"' + (s.cargando ? ' disabled' : '') + '>' + (s.cargando ? 'Actualizando...' : 'Reintentar') + '</button></div>';
         }
-        if ((d.estado === 'listo' || d.estado === 'sincronizando') && c && cfg && cfg.vistas) {
+        if ((d.estado === 'listo' || d.estado === 'sincronizando' || d.estado === 'error') && c && cfg && cfg.vistas) {
             // Apelaciones: el recurso o el expediente de primera instancia.
             h += '<ul class="nav nav-tabs pjud-tabs mb-3">' + [['recurso', 'Recurso'], ['expediente', 'Expediente Primera Instancia']].map(function (v) {
                 return '<li class="nav-item"><a href="#" class="nav-link ' + (v[0] === estado.vista ? 'active' : '') + '" data-pjud-accion="vista" data-idx="' + v[0] + '">' + v[1] + '</a></li>';
@@ -437,7 +437,7 @@
             h += estado.vista === 'expediente' ? expedienteApelaciones(d) : panel(cfg, c, d) + pestanas(cfg, d);
             h += '<p class="small text-muted mt-3 mb-0">Consultado directo al Poder Judicial.' +
                 (d.estado === 'listo' ? ' <button type="button" class="btn btn-outline-secondary btn-sm ml-2" data-pjud-accion="actualizar"' + (s.cargando ? ' disabled' : '') + '>' + (s.cargando ? 'Actualizando...' : 'Actualizar desde el PJUD') + '</button>' : '') + '</p>';
-        } else if ((d.estado === 'listo' || d.estado === 'sincronizando') && c && cfg) {
+        } else if ((d.estado === 'listo' || d.estado === 'sincronizando' || d.estado === 'error') && c && cfg) {
             h += panel(cfg, c, d) + controles(cfg, c, d) + pestanas(cfg, d);
         }
         el.cuerpo.innerHTML = h;
@@ -738,7 +738,8 @@
             // Con el martillo (listo) el PJUD pudo tener movimientos nuevos desde la última vez: se sincroniza primero.
             if (previo === 'listo') { pintarBoton(id, 'sincronizando'); }
             // Estado Diario y Mis causas (data-pjud-actualizar): el clic siempre llama a /actualizar, sea cual sea el estado.
-            var siempre = b.hasAttribute('data-pjud-actualizar');
+            // En error no se fuerza otra sincronización: se consulta lo ya guardado para mostrar el detalle (con el aviso y "Reintentar").
+            var siempre = b.hasAttribute('data-pjud-actualizar') && previo !== 'error';
             if (siempre && previo !== 'sincronizando') { pintarBoton(id, 'sincronizando'); }
             abrir(id, previo === 'listo' || siempre, previo === 'sincronizando' ? 'nuevo' : previo);
             return;
