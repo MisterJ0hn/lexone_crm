@@ -188,7 +188,7 @@ class MisClientesController extends AbstractController
      */
     private function datosCausas(EntityManagerInterface $em, $contrato): array
     {
-        $materias = $servicios = $rits = [];
+        $materias = $servicios = $rits = $usuarios = [];
         foreach ($contrato->getAgenda()->getCausas() as $causa) {
             /** @var Causa $causa */
             if (!$causa->getEstado() || $causa->getCausaFinalizada()) {
@@ -199,6 +199,9 @@ class MisClientesController extends AbstractController
             }
             if ($causa->getServicio()) {
                 $servicios[$causa->getServicio()->getId()] = $causa->getServicio()->getNombre();
+            }
+            if ($causa->getUsuario()) {
+                $usuarios[$causa->getUsuario()->getId()] = $causa->getUsuario()->getNombre();
             }
             if ($causa->getLetra() || $causa->getRol() || $causa->getAnio()) {
                 $rits[] = $causa->getLetra() . '-' . $causa->getRol() . '-' . $causa->getAnio();
@@ -238,6 +241,7 @@ class MisClientesController extends AbstractController
             'materias'       => array_values($materias),
             'servicios'      => array_values($servicios),
             'rits'           => $rits,
+            'usuarios'       => array_values($usuarios),
             'primerPago'     => $primerPagoPendiente,
             'diasActividad'  => $diasActividad,
         ];
