@@ -52,6 +52,9 @@ class Pago
     #[ORM\Column(type: "text", nullable: true)]
     private $comprobante;
 
+    #[ORM\Column(type: "text", nullable: true)]
+    private $comprobante2;
+
     #[ORM\OneToMany(targetEntity: PagoCuotas::class, mappedBy: "pago", orphanRemoval: true)]
     private $pagoCuotas;
 
@@ -270,6 +273,18 @@ class Pago
     public function setFechaIngreso(?\DateTimeInterface $fechaIngreso): self
     {
         $this->fechaIngreso = $fechaIngreso;
+
+        return $this;
+    }
+
+    public function getComprobante2(): ?string
+    {
+        return $this->comprobante2;
+    }
+
+    public function setComprobante2(?string $comprobante2): self
+    {
+        $this->comprobante2 = $comprobante2;
 
         return $this;
     }

@@ -36,6 +36,7 @@ class PagoType extends AbstractType
             ->add('pagoCanal', EntityType::class, $this->opcionesCatalogo(PagoCanal::class, $options['empresa'], $builder->getData()?->getPagoCanal(), true))
             ->add('cuentaCorriente', EntityType::class, $this->opcionesCatalogo(CuentaCorriente::class, $options['empresa'], $builder->getData()?->getCuentaCorriente(), true))
             ->add('comprobante')
+            ->add('comprobante2')
         ;
     }
 

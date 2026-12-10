@@ -56,7 +56,13 @@
                         <div class="btn-group" role="group" aria-label="Basic example">
                             {% if isMulta %}
                             <a href="{{path('pago_show',{'id':pago.id})}}" class="btn btn-success"><i class="fas fa-eye"></i></a>
-                            <a href="{{url_web}}{{img_pagos}}{{pago.comprobante}}" class="btn btn-primary"><i class="far fa-file-image"></i></a>
+                            {% for comp in [pago.comprobante, pago.comprobante2] %}
+                            {% if comp is not empty and comp != 'nodisponible.png' %}
+                            <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante {{loop.index}}"><i class="far fa-file-image"></i></a>
+                            {% else %}
+                            <a href="#" class="btn btn-secondary" title="Comprobante {{loop.index}} no disponible" onclick="alert('La imagen del comprobante {{loop.index}} no está disponible.');return false;"><i class="far fa-file-image"></i></a>
+                            {% endif %}
+                            {% endfor %}
                             {% if loop.last %}
                                 {% if contrato.isFinalizado is null or not contrato.isFinalizado %}
                                     <a href="{{ path('pago_edit', {'id': pago.id}) }}" class="btn btn-warning"><i class="fas fa-edit"></i></a>
@@ -69,7 +75,13 @@
                             {% endif %}
                             {% else %}
                                 <a href="{{path('pago_show',{'id':pago.id})}}" class="btn btn-success"><i class="fas fa-eye"></i></a>
-                                <a href="{{url_web}}{{img_pagos}}{{pago.comprobante}}" class="btn btn-primary"><i class="far fa-file-image"></i></a>
+                                {% for comp in [pago.comprobante, pago.comprobante2] %}
+                                {% if comp is not empty and comp != 'nodisponible.png' %}
+                                <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante {{loop.index}}"><i class="far fa-file-image"></i></a>
+                                {% else %}
+                                <a href="#" class="btn btn-secondary" title="Comprobante {{loop.index}} no disponible" onclick="alert('La imagen del comprobante {{loop.index}} no está disponible.');return false;"><i class="far fa-file-image"></i></a>
+                                {% endif %}
+                                {% endfor %}
                                 {% if loop.last %}
                                     {% if contrato.isFinalizado is null or not contrato.isFinalizado %}
                                         <a href="{{ path('pago_edit', {'id': pago.id}) }}" class="btn btn-warning"><i class="fas fa-edit"></i></a>

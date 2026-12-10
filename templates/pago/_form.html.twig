@@ -68,6 +68,7 @@
                             <small class="text-muted">Observación</small>
                             {{form_row(form.observacion,{'label':false,'attr':{'class':'form-control'}})}}
                             {{form_row(form.comprobante,{'label':false,'attr':{'class':'form-control comprobante','style':'display:none'}})}}
+                            {{form_row(form.comprobante2,{'label':false,'attr':{'class':'form-control comprobante2','style':'display:none'}})}}
                             
                         </div>
                     </div> 
@@ -104,17 +105,17 @@
                     </div>
                 </div>
             </div>
-            {% if pago.comprobante is not empty %}
-                
-            
+            {% if etapa==2 %}
+                {% for imgComp in [pago.comprobante, pago.comprobante2] %}
+                    {% if imgComp is not empty and imgComp != 'nodisponible.png' %}
                     <div class="card">
                         <div class="card-body table-responsive pad">
-                            {% if etapa==2 %}
-                            <img src="{{url_web}}{{img_pagos}}{{pago.comprobante}}">
-                            {% endif %}
+                            <img src="{{url_web}}{{img_pagos}}{{imgComp}}">
                         </div>
                     </div>
-                {% endif %}
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
         </div>
     </div>   
     {{ form_end(form) }}
@@ -182,7 +183,7 @@
             // First change the button to actually tell Dropzone to process the queue.
             this.element.querySelector("button[type=submit]").addEventListener("click", function(e) {
             // Make sure that the form isn't actually being sent.
-                {% if pago.comprobante is not empty %}
+                {% if etapa==2 or pago.comprobante is not empty %}
                     if(newName==null){
                         $("#my-awesome-dropzone").submit();
                         console.log("paso 1");
@@ -238,7 +239,7 @@
             this.on("addedfile", function(file) {
 
                 // Create the remove button
-                $(".comprobante").val(newName);
+                $("{% if etapa==2 %}.comprobante2{% else %}.comprobante{% endif %}").val(newName);
                 var removeButton = Dropzone.createElement("<button class='btn btn-danger'>Eliminar</button>");
                 
                 {% if etapa==1 %}
@@ -256,7 +257,7 @@
 
                     // Remove the file preview.
                     _this.removeFile(file);
-                    $(".comprobante").val('');
+                    $("{% if etapa==2 %}.comprobante2{% else %}.comprobante{% endif %}").val('{% if etapa==2 %}{{ pago.comprobante2|e('js') }}{% endif %}');
                     {% if etapa==1 %}
                     $(".btn-guardar").prop("disabled",true);
                     $(".alert-danger").show();
