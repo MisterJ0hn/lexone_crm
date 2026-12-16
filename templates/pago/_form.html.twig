@@ -98,21 +98,23 @@
 
                         <button class="dz-button" type="button">
                         <div class="dropzone-previews">
-                            Arrastra el comprobante aqui o puedes hacer click <strong>aquí</strong> y busca la imagen.
+               
+                            Arrastra el comprobante de pago o haz click <strong>aquí</strong> para buscar la imagen
                             <p>Solo acepta <strong>.jpg, .gif y png</strong></p>
                         </div>
                     </button>
                     </div>
                 </div>
             </div>
+
             {% if etapa==2 %}
                 {% for imgComp in [pago.comprobante, pago.comprobante2] %}
                     {% if imgComp is not empty and imgComp != 'nodisponible.png' %}
-                    <div class="card">
+                    <!--<div class="card">
                         <div class="card-body table-responsive pad">
                             <img src="{{url_web}}{{img_pagos}}{{imgComp}}">
                         </div>
-                    </div>
+                    </div>-->
                     {% endif %}
                 {% endfor %}
             {% endif %}

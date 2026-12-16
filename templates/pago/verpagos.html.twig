@@ -32,7 +32,7 @@
                     {% set isMulta = true %}  
                 {% endif %}
             {% endfor %}
-            <tr>
+            <tr class="pt-0 pb-0">
                    <!-- <td>
                         {% for pagoCuota in pago.pagoCuotas %}
                             {% if loop.last %}
@@ -58,7 +58,7 @@
                             <a href="{{path('pago_show',{'id':pago.id})}}" class="btn btn-success"><i class="fas fa-eye"></i></a>
                             {% for comp in [pago.comprobante, pago.comprobante2] %}
                             {% if comp is not empty and comp != 'nodisponible.png' %}
-                            <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante {{loop.index}}"><i class="far fa-file-image"></i></a>
+                            <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante"><i class="far fa-file-image"></i></a>
                             {% else %}
                             {% if loop.index == 2 and (contrato.isFinalizado is null or not contrato.isFinalizado) %}
                             <a href="{{ path('pago_edit', {'id': pago.id, 'comprobante2': 1}) }}" class="btn btn-secondary" title="Subir comprobante 2"><i class="far fa-file-image"></i></a>
@@ -81,12 +81,12 @@
                                 <a href="{{path('pago_show',{'id':pago.id})}}" class="btn btn-success"><i class="fas fa-eye"></i></a>
                                 {% for comp in [pago.comprobante, pago.comprobante2] %}
                                 {% if comp is not empty and comp != 'nodisponible.png' %}
-                                <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante {{loop.index}}"><i class="far fa-file-image"></i></a>
+                                <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn {{loop.index == 2 ? 'btn-success' : 'btn-primary'}}" title="Comprobante">{{loop.index == 2 ? '<span style="display:inline-block;width:1.125em;text-align:center;font-size:.6em;font-weight:700;letter-spacing:-.5px;line-height:1.6;vertical-align:middle;">DTE</span>' : '<i class="far fa-file-image">'}}</i></a>
                                 {% else %}
                                 {% if loop.index == 2 and (contrato.isFinalizado is null or not contrato.isFinalizado) %}
-                                <a href="{{ path('pago_edit', {'id': pago.id, 'comprobante2': 1}) }}" class="btn btn-secondary" title="Subir comprobante 2"><i class="far fa-file-image"></i></a>
+                                <a href="{{ path('pago_edit', {'id': pago.id, 'comprobante2': 1}) }}" class="btn btn-danger" title="Subir DTE"><span style="display:inline-block;width:1.125em;text-align:center;font-size:.6em;font-weight:700;letter-spacing:-.5px;line-height:1.6;vertical-align:middle;">DTE</span></a>
                                 {% else %}
-                                <a href="#" class="btn btn-secondary" title="DTE no disponible" onclick="alert('La imagen del DTE no está disponible.');return false;"><i class="far fa-file-image"></i></a>
+                                <a href="#" class="btn btn-secondary" title="Comprobante no disponible" onclick="alert('La imagen del comprobante no está disponible.');return false;"><i class="far fa-file-image"></i></a>
                                 {% endif %}
                                 {% endif %}
                                 {% endfor %}

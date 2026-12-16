@@ -83,7 +83,7 @@ class AppExtension extends AbstractExtension
         $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) $color) ? $color : Vencimiento::COLOR_DEFECTO;
         $icono = htmlspecialchars((string) $icono, ENT_QUOTES);
 
-        return "<p style='color:$color' ><i class='$icono' ></i></p>";
+        return "<p class='mb-0' style='color:$color'><i class='$icono'></i></p>";
     }
 
     /**
