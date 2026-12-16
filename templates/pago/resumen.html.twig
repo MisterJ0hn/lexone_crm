@@ -86,7 +86,7 @@
                             {% if pago.boleta == 0 %}
                                 <!--<a href="{{ path('pago_edit',{'id':pago.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>-->
                             {% else %}
-                            {{ pago.boleta }}
+                            {{pago.tipoDocumento}} {{ pago.boleta }}
                             {% endif %}
                         </td>
                         <td align="right">${{ pago.monto|number_format(0, ',', '.') }}</td>
