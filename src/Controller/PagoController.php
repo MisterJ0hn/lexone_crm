@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use Symfony\Component\Form\FormError;
 use Doctrine\ORM\EntityManagerInterface;
 
 use App\Entity\Pago;
@@ -974,7 +975,23 @@ class PagoController extends AbstractController
         $form = $this->createForm(PagoType::class, $pago, ['empresa' => (int) $user->getEmpresaActual()]);
         //$form->add('fechaRegistro',DateType::class,array('widget'=>'single_text','html5'=>false));
         //$form->add('fechaPago',DateType::class,array('widget'=>'single_text','html5'=>false));
+        // Desde "verpagos" el botón del comprobante 2 sin imagen llega con ?comprobante2=1:
+        // se exige subir la imagen e indicar tipo de documento y N° boleta/factura.
+        $exigeDte = $request->query->getBoolean('comprobante2');
         $form->handleRequest($request);
+
+        if ($exigeDte && $form->isSubmitted()) {
+            $comp2 = (string) $form->get('comprobante2')->getData();
+            if ($comp2 === '' || $comp2 === 'nodisponible.png') {
+                $form->get('comprobante2')->addError(new FormError('Debe subir la imagen del comprobante 2.'));
+            }
+            if (!$form->get('tipoDocumento')->getData()) {
+                $form->get('tipoDocumento')->addError(new FormError('Debe seleccionar el tipo de documento.'));
+            }
+            if (trim((string) $form->get('boleta')->getData()) === '') {
+                $form->get('boleta')->addError(new FormError('Debe ingresar el N° de boleta/factura.'));
+            }
+        }
 
         if ($form->isSubmitted() && $form->isValid()) {
             $fechaPago=$request->request->get('fechaPago');
@@ -1008,6 +1025,7 @@ class PagoController extends AbstractController
             'form' => $form->createView(),
             'pagina'=>'Editar '.$pagina->getNombre(),
             'etapa'=>2,
+            'exige_dte'=>$exigeDte,
         ]);
     }
     #[Route("/{id}/isboucher", name: "pago_isboucher", methods: ["GET","POST"])]

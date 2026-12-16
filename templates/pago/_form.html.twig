@@ -10,41 +10,41 @@
                 
             
                     <div class="row">
-                        <div class="col-sm-12 col-md-4">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-4">
                             <small class="text-muted">Monto Pagado (*)</small>
                             {{form_row(form.monto,{'label':false,'attr':{'class':'form-control monto'}})}}
                             <strong><label id="m-monto"></label></strong>
                         </div>
-                        <div class="col-sm-12 col-md-4">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-4">
                             <small class="text-muted">Fecha Comprobante (*)</small>
                             <input class="form-control datetimepicker-pago" name="fechaPago">
                                     
                                     
                         </div>
-                        <div class="col-sm-12 col-md-4">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-4">
                             <small class="text-muted">Fecha Ingreso Comprobante</small>
                             <br>
                             {{"now"|date('Y-m-d')}}
                         </div>
-                        <div class="col-sm-12 col-md-4">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-4">
                             <small class="text-muted">N° Comprobante</small>
                             {{form_row(form.ncomprobante,{'label':false,'attr':{'class':'form-control'}})}}
                         </div>
                         <div class="col-sm-12 col-md-4">
                             <small class="text-muted">Tipo Documento</small>
-                            {{form_row(form.tipoDocumento,{'label':false,'attr':{'class':'form-control'}})}}
+                            {{form_row(form.tipoDocumento,{'label':false,'attr':{'class':'form-control','required':exige_dte|default(false)}})}}
                         </div>
                         <div class="col-sm-12 col-md-4">
                             <small class="text-muted">N° Boleta/Factura</small>
-                            {{form_row(form.boleta,{'label':false,'attr':{'class':'form-control solo-numeros','inputmode':'numeric','pattern':'[0-9]*','autocomplete':'off'}})}}
+                            {{form_row(form.boleta,{'label':false,'attr':{'class':'form-control solo-numeros','required':exige_dte|default(false),'inputmode':'numeric','pattern':'[0-9]*','autocomplete':'off'}})}}
                         </div>
-                        <div class="col-sm-12 col-md-4">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-4">
                             <small class="text-muted">Tipo Deposito (*)</small>
                             {{form_row(form.pagoTipo,{'label':false,'attr':{'class':'form-control cboTipo','style':'display:none'}})}}
               
                             <p>{{pago.pagoTipo}}</p>
                         </div>
-                        <div class="col-sm-12 col-md-4">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-4">
                             <small class="text-muted">Cta. Cte. (*)</small>
                             <div class="input-group">
                                 {{form_widget(form.cuentaCorriente,{'label':false,'attr':{'class':'form-control'}})}}
@@ -54,7 +54,7 @@
                             </div>
                             {{form_errors(form.cuentaCorriente)}}
                         </div>
-                        <div class="col-sm-12 col-md-4">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-4">
                             <small class="text-muted">Canal (*)</small>
                             <div class="input-group">
                                 {{form_widget(form.pagoCanal,{'label':false,'attr':{'class':'form-control'}})}}
@@ -64,7 +64,7 @@
                             </div>
                             {{form_errors(form.pagoCanal)}}
                         </div>
-                        <div class="col-sm-12 col-md-12">
+                        <div {% if exige_dte|default(false) %}style="display:none"{% endif %} class="col-sm-12 col-md-12">
                             <small class="text-muted">Observación</small>
                             {{form_row(form.observacion,{'label':false,'attr':{'class':'form-control'}})}}
                             {{form_row(form.comprobante,{'label':false,'attr':{'class':'form-control comprobante','style':'display:none'}})}}
@@ -157,7 +157,7 @@
 
     });
    
-    {% if etapa==1 %}
+    {% if etapa==1 or exige_dte|default(false) %}
     $(".btn-guardar").prop("disabled",true);
     $(".alert-danger").show();
     {% endif %}
@@ -242,7 +242,7 @@
                 $("{% if etapa==2 %}.comprobante2{% else %}.comprobante{% endif %}").val(newName);
                 var removeButton = Dropzone.createElement("<button class='btn btn-danger'>Eliminar</button>");
                 
-                {% if etapa==1 %}
+                {% if etapa==1 or exige_dte|default(false) %}
                 $(".btn-guardar").prop("disabled",false);
                 $(".alert-danger").hide();
                 {% endif %}
@@ -258,7 +258,7 @@
                     // Remove the file preview.
                     _this.removeFile(file);
                     $("{% if etapa==2 %}.comprobante2{% else %}.comprobante{% endif %}").val('{% if etapa==2 %}{{ pago.comprobante2|e('js') }}{% endif %}');
-                    {% if etapa==1 %}
+                    {% if etapa==1 or exige_dte|default(false) %}
                     $(".btn-guardar").prop("disabled",true);
                     $(".alert-danger").show();
                     {% endif %}

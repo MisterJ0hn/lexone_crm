@@ -60,7 +60,11 @@
                             {% if comp is not empty and comp != 'nodisponible.png' %}
                             <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante {{loop.index}}"><i class="far fa-file-image"></i></a>
                             {% else %}
+                            {% if loop.index == 2 and (contrato.isFinalizado is null or not contrato.isFinalizado) %}
+                            <a href="{{ path('pago_edit', {'id': pago.id, 'comprobante2': 1}) }}" class="btn btn-secondary" title="Subir comprobante 2"><i class="far fa-file-image"></i></a>
+                            {% else %}
                             <a href="#" class="btn btn-secondary" title="Comprobante {{loop.index}} no disponible" onclick="alert('La imagen del comprobante {{loop.index}} no está disponible.');return false;"><i class="far fa-file-image"></i></a>
+                            {% endif %}
                             {% endif %}
                             {% endfor %}
                             {% if loop.last %}
@@ -79,7 +83,11 @@
                                 {% if comp is not empty and comp != 'nodisponible.png' %}
                                 <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante {{loop.index}}"><i class="far fa-file-image"></i></a>
                                 {% else %}
+                                {% if loop.index == 2 and (contrato.isFinalizado is null or not contrato.isFinalizado) %}
+                                <a href="{{ path('pago_edit', {'id': pago.id, 'comprobante2': 1}) }}" class="btn btn-secondary" title="Subir comprobante 2"><i class="far fa-file-image"></i></a>
+                                {% else %}
                                 <a href="#" class="btn btn-secondary" title="DTE no disponible" onclick="alert('La imagen del DTE no está disponible.');return false;"><i class="far fa-file-image"></i></a>
+                                {% endif %}
                                 {% endif %}
                                 {% endfor %}
                                 {% if loop.last %}
