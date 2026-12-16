@@ -84,7 +84,7 @@
                         <td>{{ pago.pagoCanal }}</td>
                         <td align="right">
                             {% if pago.boleta == 0 %}
-                                <a href="{{ path('pago_edit',{'id':pago.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>
+                                <!--<a href="{{ path('pago_edit',{'id':pago.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i></a>-->
                             {% else %}
                             {{ pago.boleta }}
                             {% endif %}
