@@ -68,7 +68,7 @@
             <table class="table table-head-fixed text-nowrap table-striped table-sm">
                 <thead>
                     <tr>
-
+                        <th>{{ knp_pagination_sortable(cuotas, 'Folio', 'contrato.folio') }} {% if cuotas.isSorted('contrato.folio') %} <i class="fas fa-sort"></i>{% endif %}</th>
                         <th>{{ knp_pagination_sortable(cuotas, 'Cliente', 'contrato.cliente.nombre') }} {% if cuotas.isSorted('contrato.cliente.nombre') %} <i class="fas fa-sort"></i>{% endif %}</th>
                         
                         <th style="text-align:center">{{ knp_pagination_sortable(cuotas, 'Vcto', 'fechaPago') }} {% if cuotas.isSorted('fechaPago') %} <i class="fas fa-sort"></i>{% endif %}</th>
@@ -99,7 +99,7 @@
                 {% set enmora = cuota.monto - cuota.pagado %}
                 {% set diferencia=(date('now').diff(cuota.fechaPago)) %}
                     <tr>
-               
+                        <td>{{ contrato.folio }}</td>
                         <td>{{ contrato.cliente.nombre }}</td>
                        
                         <td align="center">{{ cuota.fechaPago|date('d-m-Y') }}</td>
