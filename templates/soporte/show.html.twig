@@ -1,0 +1,286 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ticket N° {{ ticket.numero }}{% endblock %}
+
+{% block body %}
+<link rel="stylesheet" href="/build/adminlte/plugins/summernote/summernote-bs4.min.css">
+<section>
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Ticket N° {{ ticket.numero }} - {{ ticket.asunto }}</h3>
+            <div class="card-tools">
+                <a href="{{ path('soporte_index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Volver</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <label>Estado</label>
+                    <p>
+                        <span class="badge {% if ticket.abierto %}badge-success{% else %}badge-secondary{% endif %}">{{ ticket.estado|default('') }}</span>
+                        {% if ticket.atrasado|default(false) %}<span class="badge badge-danger">Atrasado</span>{% endif %}
+                    </p>
+                </div>
+                <div class="col-md-3">
+                    <label>Tema</label>
+                    <p>{{ ticket.tema|default('-') }}</p>
+                </div>
+                <div class="col-md-3">
+                    <label>Prioridad</label>
+                    <p>{{ ticket.prioridad|default('-') }}</p>
+                </div>
+                <div class="col-md-3">
+                    <label>Departamento</label>
+                    <p>{{ ticket.departamento|default('-') }}</p>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-3">
+                    <label>Agente asignado</label>
+                    <p>{{ ticket.agente_asignado|default('Sin asignar') }}</p>
+                </div>
+                <div class="col-md-3">
+                    <label>Creado</label>
+                    <p>{{ ticket.creado ? ticket.creado|date('d-m-Y H:i') : '-' }}</p>
+                </div>
+                <div class="col-md-3">
+                    <label>Última actualización</label>
+                    <p>{{ ticket.actualizado ? ticket.actualizado|date('d-m-Y H:i') : '-' }}</p>
+                </div>
+                <div class="col-md-3">
+                    <label>Cerrado</label>
+                    <p>{{ ticket.cerrado ? ticket.cerrado|date('d-m-Y H:i') : '-' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="card">
+        <div class="card-header">
+            Conversación
+        </div>
+        <div class="card-body p-0">
+            <ul class="list-group list-group-flush">
+                {% for mensaje in ticket.mensajes|default([]) %}
+                    <li class="list-group-item py-3">
+                        <div class="d-flex">
+                            <span class="badge {% if mensaje.tipo == 'respuesta' %}badge-success{% else %}badge-info{% endif %} flex-shrink-0 d-flex align-items-center justify-content-center mr-3"
+                                  style="height:2.2rem;width:2.2rem;border-radius:50%;">
+                                <i class="fas {% if mensaje.tipo == 'respuesta' %}fa-headset{% else %}fa-user{% endif %}"></i>
+                            </span>
+                            <div class="flex-grow-1" style="min-width:0;">
+                                <h2 class="h5 mb-1">{{ mensaje.autor|default('') }}</h2>
+                                <p class="text-success mb-1">
+                                    <small>{% if mensaje.tipo == 'respuesta' %}Respuesta de soporte{% else %}Mensaje del cliente{% endif %}</small>
+                                </p>
+                                <div class="mb-1">
+                                    {% if mensaje.formato|default('') == 'html' %}
+                                        {# el helpdesk guarda el cuerpo en html; se deja solo formato basico y se descarta el resto #}
+                                        {{ mensaje.cuerpo|striptags('<br><p><b><strong><i><em><u><ul><ol><li><blockquote><img>')|raw }}
+                                    {% else %}
+                                        {{ mensaje.cuerpo|nl2br }}
+                                    {% endif %}
+                                </div>
+                                {% if mensaje.adjuntos_imagenes|default([])|length > 0 %}
+                                    <div class="mb-1">
+                                        {% for adjunto in mensaje.adjuntos_imagenes %}
+                                            <img src="{{ adjunto.data_uri }}" alt="{{ adjunto.nombre }}" title="{{ adjunto.nombre }}"
+                                                 class="img-thumbnail soporte-adjunto-imagen" style="max-height:90px;max-width:120px;cursor:pointer;margin:0 5px 5px 0;">
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <p class="text-secondary mb-0">
+                                    <small>
+                                        <span class="badge badge-light mr-1">{% if mensaje.tipo == 'respuesta' %}Respuesta{% else %}Mensaje{% endif %}</span>
+                                        {{ mensaje.creado ? mensaje.creado|date('d-m-Y H:i') : '' }}
+                                    </small>
+                                </p>
+                            </div>
+                        </div>
+                    </li>
+                {% else %}
+                    <li class="list-group-item py-3">Este ticket todavía no tiene mensajes.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="card">
+        <div class="card-header">
+            Responder
+        </div>
+        <div class="card-body">
+            <form action="{{ path('soporte_responder', {'numero': ticket.numero}) }}" method="post" id="formResponderTicket">
+                <div class="form-group">
+                    <textarea id="respuesta_editor" class="form-control" rows="4"></textarea>
+                    <input type="hidden" name="mensaje_html" id="respuesta_mensaje_html">
+                    <input type="hidden" name="adjuntos_json" id="respuesta_adjuntos_json" value="[]">
+                </div>
+                <div class="form-group">
+                    <label>Adjuntar imágenes</label>
+                    <input type="file" id="respuestaAdjuntosInput" accept="image/*" multiple class="form-control-file">
+                    <small class="text-muted">Puede adjuntar varias imágenes. Cada una no puede superar los 3 MB.</small>
+                    <div id="respuestaListaAdjuntos" class="d-flex flex-wrap mt-2"></div>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Enviar respuesta</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modalImagenAdjunto" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalImagenAdjuntoNombre"></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="modalImagenAdjuntoSrc" src="" alt="" style="max-width:100%;">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="/build/adminlte/plugins/summernote/summernote-bs4.min.js"></script>
+    <script>
+        var TAMANO_MAX_IMAGEN = 3 * 1024 * 1024;
+        var TAMANO_MAX_TOTAL = 10 * 1024 * 1024;
+        var respuestaArchivosSeleccionados = [];
+
+        $(document).on('click', '.soporte-adjunto-imagen', function () {
+            $('#modalImagenAdjuntoSrc').attr('src', $(this).attr('src'));
+            $('#modalImagenAdjuntoNombre').text($(this).attr('title'));
+            $('#modalImagenAdjunto').modal('show');
+        });
+
+        $(function () {
+            //JRM: al igual que en la creacion de tickets, no se permite incrustar
+            //imagenes en la respuesta (ver templates/soporte/new.html.twig): se adjuntan
+            //aparte con el input de archivos, que las manda en adjuntos_json.
+            $('#respuesta_editor').summernote({
+                height: 150,
+                lang: 'es-ES',
+                disableDragAndDrop: true,
+                toolbar: [
+                    ['style', ['bold', 'italic', 'underline']],
+                    ['para', ['ul', 'ol']],
+                    ['insert', ['link']],
+                    ['view', ['fullscreen', 'codeview']],
+                ],
+                callbacks: {
+                    onImageUpload: function () {
+                        toastr.info('Para adjuntar imágenes use el campo "Adjuntar imágenes" debajo del mensaje.');
+                    }
+                }
+            });
+
+            $('#respuestaAdjuntosInput').on('change', function () {
+                var nuevos = Array.prototype.slice.call(this.files);
+                $(this).val('');
+
+                nuevos.forEach(function (archivo) {
+                    if (archivo.type.indexOf('image/') !== 0) {
+                        toastr.error('El archivo "' + archivo.name + '" no es una imagen.');
+                        return;
+                    }
+                    if (archivo.size > TAMANO_MAX_IMAGEN) {
+                        toastr.error('La imagen "' + archivo.name + '" pesa más de 3 MB. Reduzca su tamaño e intente de nuevo.');
+                        return;
+                    }
+
+                    var yaAgregado = respuestaArchivosSeleccionados.some(function (a) {
+                        return a.name === archivo.name && a.size === archivo.size && a.lastModified === archivo.lastModified;
+                    });
+                    if (yaAgregado) {
+                        return;
+                    }
+
+                    respuestaArchivosSeleccionados.push(archivo);
+                    agregarVistaPreviaRespuesta(archivo);
+                });
+            });
+
+            function agregarVistaPreviaRespuesta(archivo) {
+                var id = 'radj_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+                archivo._idPreview = id;
+
+                var lector = new FileReader();
+                lector.onload = function (e) {
+                    var $item = $('<div>', { class: 'position-relative mr-2 mb-2', 'data-id': id });
+                    $('<img>', { src: e.target.result }).css({
+                        width: '80px', height: '80px', objectFit: 'cover',
+                        border: '1px solid #ccc', borderRadius: '4px'
+                    }).appendTo($item);
+                    $('<button>', { type: 'button', class: 'btn btn-danger btn-sm quitar-adjunto-respuesta', html: '&times;' }).css({
+                        position: 'absolute', top: '-8px', right: '-8px', padding: '0 6px', borderRadius: '50%'
+                    }).appendTo($item);
+                    $('<div>', { class: 'small text-truncate', text: archivo.name }).css('width', '80px').appendTo($item);
+                    $('#respuestaListaAdjuntos').append($item);
+                };
+                lector.readAsDataURL(archivo);
+            }
+
+            $('#respuestaListaAdjuntos').on('click', '.quitar-adjunto-respuesta', function () {
+                var $item = $(this).closest('[data-id]');
+                var id = $item.data('id');
+                respuestaArchivosSeleccionados = respuestaArchivosSeleccionados.filter(function (a) {
+                    return a._idPreview !== id;
+                });
+                $item.remove();
+            });
+
+            function leerComoBase64(archivo) {
+                return new Promise(function (resolve) {
+                    var lector = new FileReader();
+                    lector.onload = function (e) {
+                        resolve({
+                            nombre: archivo.name,
+                            contenido_base64: e.target.result.split(',')[1],
+                            tipo_mime: archivo.type
+                        });
+                    };
+                    lector.readAsDataURL(archivo);
+                });
+            }
+
+            $('#formResponderTicket').on('submit', function (evento) {
+                evento.preventDefault();
+
+                var html = $('#respuesta_editor').summernote('code');
+                var textoPlano = $('<div>').html(html).text().trim();
+
+                if (textoPlano == '') {
+                    toastr.error('El mensaje no puede estar vacío.');
+                    return false;
+                }
+
+                var tamanoTotal = respuestaArchivosSeleccionados.reduce(function (acumulado, archivo) {
+                    return acumulado + archivo.size;
+                }, 0);
+                if (tamanoTotal > TAMANO_MAX_TOTAL) {
+                    toastr.error('El total de imágenes adjuntas supera los 10 MB. Quite alguna e intente de nuevo.');
+                    return false;
+                }
+
+                Promise.all(respuestaArchivosSeleccionados.map(leerComoBase64)).then(function (adjuntos) {
+                    $('#respuesta_mensaje_html').val(html);
+                    $('#respuesta_adjuntos_json').val(JSON.stringify(adjuntos));
+                    //envio nativo: no vuelve a pasar por este handler y evita el loop
+                    evento.target.submit();
+                });
+
+                return false;
+            });
+        });
+    </script>
+{% endblock %}

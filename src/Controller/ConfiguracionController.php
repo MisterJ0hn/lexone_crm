@@ -31,6 +31,8 @@ class ConfiguracionController extends AbstractController
         $form = $this->createForm(ConfiguracionType::class, $configuracion);
        
         $form->add('valorMulta');
+        $form->add('soporteUrl');
+        $form->add('soporteApiKey');
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

@@ -13,4 +13,8 @@
 /node_modules/
 /1.- entregables/
 /recursos/
+/public/contratos/pdf/*
+/public/contratos/archivos/*
+/public/contratos/audios/*
+/public/contratos/pagos/*
 *.md

@@ -1,0 +1,203 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nuevo ticket de soporte{% endblock %}
+
+{% block body %}
+<link rel="stylesheet" href="/build/adminlte/plugins/summernote/summernote-bs4.min.css">
+<section>
+    <form action="{{ path('soporte_new') }}" method="post" id="formNuevoTicket">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">{{ pagina }} - Nuevo Ticket</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        <p class="text-muted">
+                            <i class="fas fa-envelope"></i> El ticket se creará a nombre de <strong>{{ correo }}</strong>.
+                            Las respuestas del equipo de soporte llegarán a ese correo.
+                        </p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <label>Asunto <span class="text-danger">*</span></label>
+                        <input type="text" name="asunto" class="form-control" maxlength="255" required value="{{ datos.asunto }}">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <label>Tema <span class="text-danger">*</span></label>
+                        <select name="topic_id" class="form-control" required>
+                            <option value="">-- Seleccione --</option>
+                            {% for tema in temas %}
+                                <option value="{{ tema.id }}" {% if 13 == tema.id %}selected{% endif %}>{{ tema.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                {# la prioridad no se le pide al usuario: se crea siempre en "Normal" #}
+                <input type="hidden" name="prioridad_id" value="{{ datos.prioridad_id }}">
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <label>Mensaje <span class="text-danger">*</span></label>
+                        <textarea id="mensaje_editor" class="form-control" rows="8">{{ datos.mensaje|raw }}</textarea>
+                        <input type="hidden" name="mensaje_html" id="mensaje_html">
+                        <input type="hidden" name="adjuntos_json" id="adjuntos_json" value="[]">
+                        <small class="text-muted">Describa el problema con el mayor detalle posible: qué estaba haciendo, qué esperaba y qué ocurrió.</small>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <label>Archivos adjuntos (imágenes o PDF)</label>
+                        <input type="file" id="adjuntosInput" accept="image/*,application/pdf,.pdf" multiple class="form-control-file">
+                        <small class="text-muted">Puede adjuntar imágenes y archivos PDF. Cada archivo no puede superar los 3 MB.</small>
+                        <div id="listaAdjuntos" class="d-flex flex-wrap mt-2"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Crear Ticket</button>
+                <a href="{{ path('soporte_index') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </div>
+    </form>
+</section>
+
+<script src="/build/adminlte/plugins/summernote/summernote-bs4.min.js"></script>
+<script>
+    //JRM: las imagenes no viajan incrustadas en el mensaje (ost_thread_entry.body es TEXT,
+    //64KB) sino como adjuntos separados: por eso summernote no permite insertarlas y se
+    //adjuntan aparte con el input de archivos, que las manda en adjuntos_json.
+    var TAMANO_MAX_IMAGEN = 3 * 1024 * 1024;
+    var TAMANO_MAX_TOTAL = 10 * 1024 * 1024;
+    var archivosSeleccionados = [];
+
+    $(function () {
+        $('#mensaje_editor').summernote({
+            height: 250,
+            lang: 'es-ES',
+            disableDragAndDrop: true,
+            toolbar: [
+                ['style', ['bold', 'italic', 'underline']],
+                ['para', ['ul', 'ol']],
+                ['insert', ['link']],
+                ['view', ['fullscreen', 'codeview']],
+            ],
+            callbacks: {
+                //bloquea el pegado de imagenes: sin esto summernote las incrusta en base64 igual
+                onImageUpload: function () {
+                    toastr.info('Para adjuntar imágenes use el campo "Imágenes adjuntas" debajo del mensaje.');
+                }
+            }
+        });
+
+        $('#adjuntosInput').on('change', function () {
+            var nuevos = Array.prototype.slice.call(this.files);
+            $(this).val('');
+
+            nuevos.forEach(function (archivo) {
+                var esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
+                if (archivo.type.indexOf('image/') !== 0 && !esPdf) {
+                    toastr.error('El archivo "' + archivo.name + '" no es una imagen ni un PDF.');
+                    return;
+                }
+                if (archivo.size > TAMANO_MAX_IMAGEN) {
+                    toastr.error('El archivo "' + archivo.name + '" pesa más de 3 MB. Reduzca su tamaño e intente de nuevo.');
+                    return;
+                }
+
+                var yaAgregado = archivosSeleccionados.some(function (a) {
+                    return a.name === archivo.name && a.size === archivo.size && a.lastModified === archivo.lastModified;
+                });
+                if (yaAgregado) {
+                    return;
+                }
+
+                archivosSeleccionados.push(archivo);
+                agregarVistaPrevia(archivo);
+            });
+        });
+
+        function agregarVistaPrevia(archivo) {
+            var id = 'adj_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+            archivo._idPreview = id;
+
+            var esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(archivo.name);
+            var lector = new FileReader();
+            lector.onload = function (e) {
+                var $item = $('<div>', { class: 'position-relative mr-2 mb-2', 'data-id': id });
+                if (esPdf) {
+                    $('<div>', { html: '<i class="fas fa-file-pdf fa-3x text-danger"></i>' }).css({
+                        width: '80px', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        border: '1px solid #ccc', borderRadius: '4px'
+                    }).appendTo($item);
+                } else {
+                    $('<img>', { src: e.target.result }).css({
+                        width: '80px', height: '80px', objectFit: 'cover',
+                        border: '1px solid #ccc', borderRadius: '4px'
+                    }).appendTo($item);
+                }
+                $('<button>', { type: 'button', class: 'btn btn-danger btn-sm quitar-adjunto', html: '&times;' }).css({
+                    position: 'absolute', top: '-8px', right: '-8px', padding: '0 6px', borderRadius: '50%'
+                }).appendTo($item);
+                $('<div>', { class: 'small text-truncate', text: archivo.name }).css('width', '80px').appendTo($item);
+                $('#listaAdjuntos').append($item);
+            };
+            lector.readAsDataURL(archivo);
+        }
+
+        $('#listaAdjuntos').on('click', '.quitar-adjunto', function () {
+            var $item = $(this).closest('[data-id]');
+            var id = $item.data('id');
+            archivosSeleccionados = archivosSeleccionados.filter(function (a) {
+                return a._idPreview !== id;
+            });
+            $item.remove();
+        });
+
+        function leerComoBase64(archivo) {
+            return new Promise(function (resolve) {
+                var lector = new FileReader();
+                lector.onload = function (e) {
+                    resolve({
+                        nombre: archivo.name,
+                        contenido_base64: e.target.result.split(',')[1],
+                        tipo_mime: (archivo.type || (/\.pdf$/i.test(archivo.name) ? 'application/pdf' : ''))
+                    });
+                };
+                lector.readAsDataURL(archivo);
+            });
+        }
+
+        $('#formNuevoTicket').on('submit', function (evento) {
+            evento.preventDefault();
+
+            var html = $('#mensaje_editor').summernote('code');
+            var textoPlano = $('<div>').html(html).text().trim();
+
+            if (textoPlano == '' && archivosSeleccionados.length == 0) {
+                toastr.error('El mensaje es obligatorio.');
+                return false;
+            }
+
+            var tamanoTotal = archivosSeleccionados.reduce(function (acumulado, archivo) {
+                return acumulado + archivo.size;
+            }, 0);
+            if (tamanoTotal > TAMANO_MAX_TOTAL) {
+                toastr.error('El total de archivos adjuntos supera los 10 MB. Quite alguna e intente de nuevo.');
+                return false;
+            }
+
+            Promise.all(archivosSeleccionados.map(leerComoBase64)).then(function (adjuntos) {
+                $('#mensaje_html').val(html);
+                $('#adjuntos_json').val(JSON.stringify(adjuntos));
+                //envio nativo: no vuelve a pasar por este handler y evita el loop
+                evento.target.submit();
+            });
+
+            return false;
+        });
+    });
+</script>
+{% endblock %}

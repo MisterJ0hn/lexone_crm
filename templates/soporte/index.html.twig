@@ -1,0 +1,119 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ pagina }}{% endblock %}
+
+{% block body %}
+<style>
+    .tabla-tickets td, .tabla-tickets th {
+        padding: .35rem .6rem;
+        vertical-align: middle;
+    }
+</style>
+<section>
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{{ pagina }}</h3>
+            <div class="card-tools">
+                <a href="{{ path('soporte_new') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Nuevo Ticket</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <form action="{{ path('soporte_index') }}" method="get">
+                {# el estado lo define la pestaña activa, no este formulario: se conserva al buscar por fecha #}
+                <input type="hidden" name="estado" value="{{ filtros.estado }}">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label>Desde</label>
+                        <input type="date" name="desde" class="form-control" value="{{ filtros.desde }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label>Hasta</label>
+                        <input type="date" name="hasta" class="form-control" value="{{ filtros.hasta }}">
+                    </div>
+                    <div class="col-md-4 align-self-end">
+                        <button type="submit" class="btn btn-secondary"><i class="fas fa-search"></i> Buscar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="card card-primary card-outline card-outline-tabs">
+        <div class="card-header p-0 border-bottom-0">
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link {% if filtros.estado == 'Pendiente' %}active{% endif %}"
+                       href="{{ path('soporte_index', {'estado': 'Pendiente', 'desde': filtros.desde, 'hasta': filtros.hasta}) }}">Pendiente</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if filtros.estado == 'Proceso' %}active{% endif %}"
+                       href="{{ path('soporte_index', {'estado': 'Proceso', 'desde': filtros.desde, 'hasta': filtros.hasta}) }}">Proceso</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if filtros.estado == 'Finalizado' %}active{% endif %}"
+                       href="{{ path('soporte_index', {'estado': 'Finalizado', 'desde': filtros.desde, 'hasta': filtros.hasta}) }}">Finalizado</a>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body">
+            <p class="text-muted mb-2">{{ total }} ticket{% if total != 1 %}s{% endif %}</p>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm tabla-tickets">
+                    <thead>
+                        <tr>
+                            <th>N°</th>
+                            <th>Asunto</th>
+                            <th>Tema</th>
+                            <th>Estado</th>
+                            <th>Prioridad</th>
+                            <th>Agente</th>
+                            <th>Creado</th>
+                            <th>Actualizado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for ticket in tickets %}
+                        <tr>
+                            <td>{{ ticket.numero }}</td>
+                            <td>{{ ticket.asunto }}</td>
+                            <td>{{ ticket.tema|default('') }}</td>
+                            <td>
+                                <span class="badge {% if ticket.abierto %}badge-success{% else %}badge-secondary{% endif %}">{{ ticket.estado|default('') }}</span>
+                                {% if ticket.atrasado|default(false) %}<span class="badge badge-danger">Atrasado</span>{% endif %}
+                                {% if ticket.respondido|default(false) %}<span class="badge badge-info">Respondido</span>{% endif %}
+                            </td>
+                            <td>{{ ticket.prioridad|default('') }}</td>
+                            <td>{{ ticket.agente_asignado|default('Sin asignar') }}</td>
+                            <td>{{ ticket.creado ? ticket.creado|date('d-m-Y H:i') : '' }}</td>
+                            <td>{{ ticket.actualizado ? ticket.actualizado|date('d-m-Y H:i') : '' }}</td>
+                            <td>
+                                <a href="{{ path('soporte_show', {'numero': ticket.numero}) }}" class="btn btn-secondary btn-sm" title="Ver ticket"><i class="fas fa-eye"></i></a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="9">No hay tickets para mostrar</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if totalPaginas > 1 %}
+            <nav>
+                <ul class="pagination pagination-sm justify-content-center">
+                    {% for p in 1..totalPaginas %}
+                        <li class="page-item {% if p == paginaActual %}active{% endif %}">
+                            <a class="page-link" href="{{ path('soporte_index', {'estado': filtros.estado, 'desde': filtros.desde, 'hasta': filtros.hasta, 'page': p}) }}">{{ p }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

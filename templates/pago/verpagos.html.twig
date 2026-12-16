@@ -79,7 +79,7 @@
                                 {% if comp is not empty and comp != 'nodisponible.png' %}
                                 <a href="{{url_web}}{{img_pagos}}{{comp}}" class="btn btn-primary" title="Comprobante {{loop.index}}"><i class="far fa-file-image"></i></a>
                                 {% else %}
-                                <a href="#" class="btn btn-secondary" title="Comprobante {{loop.index}} no disponible" onclick="alert('La imagen del comprobante {{loop.index}} no está disponible.');return false;"><i class="far fa-file-image"></i></a>
+                                <a href="#" class="btn btn-secondary" title="DTE {{loop.index}} no disponible" onclick="alert('La imagen del DTE {{loop.index}} no está disponible.');return false;"><i class="far fa-file-image"></i></a>
                                 {% endif %}
                                 {% endfor %}
                                 {% if loop.last %}

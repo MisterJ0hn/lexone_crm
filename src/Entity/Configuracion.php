@@ -37,6 +37,12 @@ class Configuracion
     #[ORM\Column(type: "string", length: 255, nullable: true)]
     private $tokuSecret;
 
+    #[ORM\Column(type: "string", length: 255, nullable: true)]
+    private $soporteUrl;
+
+    #[ORM\Column(type: "string", length: 255, nullable: true)]
+    private $soporteApiKey;
+
     #[ORM\Column(type: "integer")]
     private $maxDiasComision;
 
@@ -194,6 +200,30 @@ class Configuracion
     public function setPasswordDiasExpiracion(?int $passwordDiasExpiracion): self
     {
         $this->passwordDiasExpiracion = $passwordDiasExpiracion;
+
+        return $this;
+    }
+
+    public function getSoporteUrl(): ?string
+    {
+        return $this->soporteUrl;
+    }
+
+    public function setSoporteUrl(?string $soporteUrl): self
+    {
+        $this->soporteUrl = $soporteUrl;
+
+        return $this;
+    }
+
+    public function getSoporteApiKey(): ?string
+    {
+        return $this->soporteApiKey;
+    }
+
+    public function setSoporteApiKey(?string $soporteApiKey): self
+    {
+        $this->soporteApiKey = $soporteApiKey;
 
         return $this;
     }
