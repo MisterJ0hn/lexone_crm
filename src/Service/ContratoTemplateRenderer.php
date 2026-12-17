@@ -47,6 +47,7 @@ class ContratoTemplateRenderer
             '{{nombre_representante_legal}}' => 'Nombre del representante legal (Empresa/Convenio)',
             '{{rut_representante_legal}}' => 'Rut del representante legal (Empresa/Convenio)',
             '{{monto_contrato_palabras}}' => 'Monto del contrato escrito en palabras',
+            '{{dia_pago}}' => 'Día de pago del contrato',
         ];
     }
 
@@ -105,6 +106,7 @@ class ContratoTemplateRenderer
             '{{giro}}' => 'Asesorías y servicios empresariales',
             '{{nombre_representante_legal}}' => 'María Fernanda Soto Rojas',
             '{{rut_representante_legal}}' => '9.876.543-2',
+            '{{dia_pago}}' => '5',
      
         ];
     }
@@ -141,6 +143,7 @@ class ContratoTemplateRenderer
             '{{nombre_representante_legal}}' => $cliente ? (string) $cliente->getRepLegalNombre() : '',
             '{{rut_representante_legal}}' => $cliente ? (string) $cliente->getRepLegalRut() : '',
             '{{monto_contrato_palabras}}' => $contrato->getMontoContrato() !== null ? self::montoEnPalabras((int) round((float) $contrato->getMontoContrato())) : '',
+            '{{dia_pago}}' => $contrato->getDiaPago() !== null ? (string) $contrato->getDiaPago() : '',
         ];
     }
 
