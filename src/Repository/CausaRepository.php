@@ -78,7 +78,7 @@ class CausaRepository extends ServiceEntityRepository
         }
 
         return [
-            'roles' => implode(',', array_slice(array_keys($apelaciones), 0, 300)),
+            'roles' => implode(',', array_slice(array_keys($apelaciones), 0, 10000)),
             'roles_origen' => $this->rolesParaEdapi($empresaId, false),
         ];
     }

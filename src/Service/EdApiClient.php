@@ -73,6 +73,50 @@ class EdApiClient
         return json_decode((string) $resp->getBody(), true) ?? [];
     }
 
+    /**
+     * Listados de Lexflow que aceptan `roles`. Con `roles` / `roles_origen` usa POST `{ruta}/buscar` (filtros en el body,
+     * hasta 10.000 roles; por GET la URL se pasa del largo permitido y responde 414). Sin ellos usa el GET de siempre.
+     * La respuesta es la misma en ambos casos. Rutas: estado-diario/{no-leidos,leidos,pendientes,cortes}, causas,
+     * causas/{resumen,cortes}, audiencias, audiencias/resumen, movimientos, movimientos/resumen.
+     *
+     * @param array<string,mixed> $filtros mismos nombres que en el GET; `roles`/`roles_origen` como lista o string con comas
+     * @return array<string,mixed>
+     */
+    public function consultar(string $ruta, array $filtros = []): array
+    {
+        $conRoles = false;
+        foreach (['roles', 'roles_origen'] as $campo) {
+            if (!isset($filtros[$campo])) {
+                continue;
+            }
+            $lista = is_array($filtros[$campo]) ? $filtros[$campo] : explode(',', (string) $filtros[$campo]);
+            $lista = array_values(array_unique(array_filter(array_map(static fn($r) => trim((string) $r), $lista), static fn(string $r) => $r !== '')));
+            if ($lista === []) {
+                unset($filtros[$campo]);
+                continue;
+            }
+            $filtros[$campo] = $lista;
+            $conRoles = true;
+        }
+        if (!$conRoles) {
+            return $this->get($ruta, $filtros);
+        }
+
+        // Mismo criterio que get(): se omiten vacíos, salvo `vigencia` (vacía = todas; si se omite, edapi asume "vigentes").
+        $filtros = array_filter($filtros, static fn($v, $k) => $k === 'vigencia' ? $v !== null : ($v !== null && $v !== '' && $v !== false), ARRAY_FILTER_USE_BOTH);
+
+        // En el body los tipos cuentan (en la URL todo era string): enteros y booleanos reales.
+        foreach ($filtros as $k => $v) {
+            if ($k === 'page' || $k === 'limit') {
+                $filtros[$k] = (int) $v;
+            } elseif ($v === 'true' || $v === 'false') {
+                $filtros[$k] = $v === 'true';
+            }
+        }
+
+        return $this->post(rtrim($ruta, '/') . '/buscar', $filtros);
+    }
+
     public function post(string $ruta, array $json = []): array
     {
         if (!$this->configurado()) {
@@ -87,7 +131,7 @@ class EdApiClient
             $opciones = ['headers' => $headers] + ($json ? ['json' => $json] : []);
             $resp = $this->http->post('api/v1/' . ltrim($ruta, '/'), $opciones);
         } catch (GuzzleException $e) {
-            throw new \RuntimeException('No se pudo actualizar en Estado Diario: ' . $e->getMessage(), 0, $e);
+            throw new \RuntimeException('No se pudo comunicar con Estado Diario: ' . $e->getMessage(), 0, $e);
         }
         return json_decode((string) $resp->getBody(), true) ?? [];
     }
@@ -304,11 +348,11 @@ class EdApiClient
         return $this->cache->get('edapi_causas_' . md5($this->apiKey . '|' . $this->clienteGuid . '|' . implode(',', $filtros)), function (ItemInterface $item) use ($filtros, $pedidas): array {
             $item->expiresAfter(60);
             $presentes = [];
-            // roles viaja en la URL: se pide en tandas para no pasarse del largo permitido.
-            foreach (array_chunk($filtros, 40) as $tanda) {
+            // POST causas/buscar: roles va en el body (hasta 10.000). Tandas de 500 para mantener cada consulta liviana.
+            foreach (array_chunk($filtros, 500) as $tanda) {
                 $page = 1;
                 do {
-                    $data = $this->get('causas', ['roles' => implode(',', $tanda), 'vigencia' => '', 'page' => $page, 'limit' => 50]);
+                    $data = $this->consultar('causas', ['roles' => $tanda, 'vigencia' => '', 'page' => $page, 'limit' => 50]);
                     // edapi informa `pjud_habilitado` a nivel de la respuesta (del cliente), no por causa.
                     $flag = is_bool($data['pjud_habilitado'] ?? null) ? $data['pjud_habilitado'] : null;
                     foreach ($data['causas'] ?? [] as $c) {

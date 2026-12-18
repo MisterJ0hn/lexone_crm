@@ -71,7 +71,7 @@ class LexflowController extends AbstractController
                 $filtros = $this->filtros($request, ['busqueda', 'tipo', 'corte']);
                 $restriccion = $this->rolesCortes($empresa);
                 if ($restriccion !== []) {
-                    $datos = $this->api->get('estado-diario/cortes', $filtros + ($restriccion ?? []) + ['page' => $page, 'limit' => 50]);
+                    $datos = $this->api->consultar('estado-diario/cortes', $filtros + ($restriccion ?? []) + ['page' => $page, 'limit' => 50]);
                 }
             } else {
                 $filtros = $this->filtros($request, ['jurisdiccion', 'fecha_desde', 'fecha_hasta', 'rut']);
@@ -82,11 +82,11 @@ class LexflowController extends AbstractController
                     $conteos = array_fill_keys(array_keys(self::TABS_ESTADO), 0);
                 } else {
                     $consulta = $filtros + ($roles !== null ? ['roles' => $roles] : []);
-                    $datos = $this->api->get('estado-diario/' . $estado, $consulta + ['page' => $page, 'limit' => 20]);
+                    $datos = $this->api->consultar('estado-diario/' . $estado, $consulta + ['page' => $page, 'limit' => 20]);
                     foreach (array_keys(self::TABS_ESTADO) as $t) {
                         $conteos[$t] = $t === $estado
                             ? ($datos['total'] ?? 0)
-                            : ($this->api->get('estado-diario/' . $t, $consulta + ['page' => 1, 'limit' => 1])['total'] ?? 0);
+                            : ($this->api->consultar('estado-diario/' . $t, $consulta + ['page' => 1, 'limit' => 1])['total'] ?? 0);
                     }
                 }
             }
@@ -242,16 +242,16 @@ class LexflowController extends AbstractController
         try {
             if ($tab === 'cortes') {
                 $filtros = $this->filtros($request, ['busqueda', 'tipo', 'corte']);
-                $datos = $this->api->get('movimientos/cortes', $filtros + ['vigencia' => $vigencia, 'page' => $page, 'limit' => 50]);
+                $datos = $this->api->consultar('movimientos/cortes', $filtros + ['vigencia' => $vigencia, 'page' => $page, 'limit' => 50]);
             } else {
                 $filtros = $this->filtros($request, ['busqueda', 'estado_causa', 'tribunal']);
                 $roles = $this->rolesCrm($empresa);
                 if ($roles !== '') {
                     $consulta = $filtros + ($roles !== null ? ['roles' => $roles] : []);
-                    $datos = $this->api->get('movimientos', $consulta + [
+                    $datos = $this->api->consultar('movimientos', $consulta + [
                         'materia' => $materia, 'vigencia' => $vigencia, 'page' => $page, 'limit' => 20,
                     ]);
-                    $resumen = $this->api->get('movimientos/resumen', $consulta);
+                    $resumen = $this->api->consultar('movimientos/resumen', $consulta);
                 }
             }
         } catch (\RuntimeException $e) {
@@ -299,14 +299,14 @@ class LexflowController extends AbstractController
                 // Cortes de Mis causas, limitado a las causas del CRM si corresponde.
                 $restriccion = $this->rolesCortes($empresa);
                 if ($restriccion !== []) {
-                    $datos = $this->api->get('causas/cortes', $filtros + ($restriccion ?? []) + ['vigencia' => $vigenciaApi, 'page' => $page, 'limit' => 50]);
+                    $datos = $this->api->consultar('causas/cortes', $filtros + ($restriccion ?? []) + ['vigencia' => $vigenciaApi, 'page' => $page, 'limit' => 50]);
                 }
             } elseif ($roles !== '') {
                 $restriccion = $roles !== null ? ['roles' => $roles] : [];
-                $datos = $this->api->get('causas', $filtros + $restriccion + [
+                $datos = $this->api->consultar('causas', $filtros + $restriccion + [
                     'materia' => $materia, 'vigencia' => $vigenciaApi, 'page' => $page, 'limit' => 20,
                 ]);
-                $resumen = $this->api->get('causas/resumen', array_intersect_key($filtros, array_flip(['busqueda', 'estado_causa', 'tribunal'])) + $restriccion + ['vigencia' => $vigenciaApi]);
+                $resumen = $this->api->consultar('causas/resumen', array_intersect_key($filtros, array_flip(['busqueda', 'estado_causa', 'tribunal'])) + $restriccion + ['vigencia' => $vigenciaApi]);
             }
         } catch (\RuntimeException $e) {
             $error = $e->getMessage();
@@ -375,8 +375,8 @@ class LexflowController extends AbstractController
             $roles = $this->rolesCrm($empresa);
             if ($roles !== '') {
                 $base = $filtros + ($pasadas ? ['incluir_pasadas' => 'true'] : []) + ($roles !== null ? ['roles' => $roles] : []);
-                $datos = $this->api->get('audiencias', $base + ['materia' => $materia, 'page' => $page, 'limit' => 50]);
-                $resumen = $this->api->get('audiencias/resumen', $base);
+                $datos = $this->api->consultar('audiencias', $base + ['materia' => $materia, 'page' => $page, 'limit' => 50]);
+                $resumen = $this->api->consultar('audiencias/resumen', $base);
             }
         } catch (\RuntimeException $e) {
             $error = $e->getMessage();
