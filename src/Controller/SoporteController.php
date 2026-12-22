@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Repository\EmpresaRepository;
 use App\Repository\ModuloPerRepository;
 use App\Service\SoporteTicket;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -13,7 +14,9 @@ use Symfony\Component\Routing\Annotation\Route;
  * Tickets a la mesa de ayuda de Codifica (api-soporte.codifica.cl).
  *
  * No hay entidad local: la api de soporte es la fuente de verdad. Los tickets se
- * crean y consultan con el correo del usuario logueado.
+ * crean y consultan con el correo general de soporte de la empresa (empresa.soporte_correo),
+ * el mismo para todos sus usuarios. Para saber quien lo creo, el mensaje lleva un
+ * encabezado con el usuario y el correo (del usuario logueado) al cual responder.
  */
 #[Route(path: '/soporte')]
 class SoporteController extends AbstractController
@@ -23,11 +26,51 @@ class SoporteController extends AbstractController
     const TAMANO_MAX_IMAGEN = 3 * 1024 * 1024;
     const TAMANO_MAX_TOTAL_ADJUNTOS = 10 * 1024 * 1024;
 
+    const MENSAJE_SIN_CORREO = 'La empresa no tiene configurado el correo general de soporte. Solicite al administrador que lo configure en la mantención de empresas.';
+
+    /**
+     * Correo general de soporte de la empresa del usuario logueado, o null si no esta
+     * configurado (o no es un correo valido).
+     */
+    private function correoEmpresa(EmpresaRepository $empresaRepository): ?string
+    {
+        $empresaId = $this->getUser()->getEmpresaActual();
+        $empresa = $empresaId ? $empresaRepository->find($empresaId) : null;
+        $correo = $empresa ? trim((string) $empresa->getSoporteCorreo()) : '';
+
+        return filter_var($correo, FILTER_VALIDATE_EMAIL) !== false ? $correo : null;
+    }
+
+    /**
+     * Encabezado que identifica quien creo el ticket o la respuesta, ya que el correo
+     * del ticket es el general de la empresa y no distingue a los usuarios.
+     */
+    private function encabezadoUsuario($user): string
+    {
+        $esc = fn($t) => htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8');
+
+        return '<p><strong>Usuario:</strong> '.$esc($user->getNombre()).' ('.$esc($user->getUsername()).')<br>'
+            .'<strong>Responder a:</strong> '.$esc($user->getCorreo()).'</p><hr>';
+    }
+
     #[Route(path: '/', name: 'soporte_index', methods: ['GET'])]
-    public function index(Request $request, SoporteTicket $soporteTicket, ModuloPerRepository $moduloPerRepository): Response
+    public function index(Request $request, SoporteTicket $soporteTicket, ModuloPerRepository $moduloPerRepository, EmpresaRepository $empresaRepository): Response
     {
         $this->denyAccessUnlessGranted('view', 'soporte');
         $user = $this->getUser();
+        $correoEmpresa = $this->correoEmpresa($empresaRepository);
+        if($correoEmpresa === null){
+            $this->addFlash('error', self::MENSAJE_SIN_CORREO);
+
+            return $this->render('soporte/index.html.twig', [
+                'pagina' => $this->nombrePagina($moduloPerRepository),
+                'tickets' => [],
+                'total' => 0,
+                'paginaActual' => 1,
+                'totalPaginas' => 1,
+                'filtros' => ['estado' => 'Pendiente', 'desde' => '', 'hasta' => ''],
+            ]);
+        }
 
         $filtros = [
             'estado' => $request->query->get('estado', 'Pendiente'),
@@ -36,7 +79,7 @@ class SoporteController extends AbstractController
             'pagina' => $request->query->getInt('page', 1),
         ];
 
-        $respuesta = $soporteTicket->listarTickets($user->getCorreo(), $filtros, $user);
+        $respuesta = $soporteTicket->listarTickets($correoEmpresa, $filtros, $user);
 
         $tickets = [];
         $total = 0;
@@ -64,10 +107,16 @@ class SoporteController extends AbstractController
      * como el numero de un ticket.
      */
     #[Route(path: '/new', name: 'soporte_new', methods: ['GET', 'POST'])]
-    public function new(Request $request, SoporteTicket $soporteTicket, ModuloPerRepository $moduloPerRepository): Response
+    public function new(Request $request, SoporteTicket $soporteTicket, ModuloPerRepository $moduloPerRepository, EmpresaRepository $empresaRepository): Response
     {
         $this->denyAccessUnlessGranted('create', 'soporte');
         $user = $this->getUser();
+        $correoEmpresa = $this->correoEmpresa($empresaRepository);
+        if($correoEmpresa === null){
+            $this->addFlash('error', self::MENSAJE_SIN_CORREO);
+
+            return $this->redirectToRoute('soporte_index');
+        }
         $prioridades = $soporteTicket->catalogoItems('prioridades', $user);
 
         //se conservan para repoblar el formulario si la creacion falla. La prioridad
@@ -100,13 +149,14 @@ class SoporteController extends AbstractController
                 $this->addFlash('error', $errorAdjuntos);
             }else{
                 $envio = [
-                    'email' => $user->getCorreo(),
+                    'email' => $correoEmpresa,
                     'nombre' => $user->getNombre(),
                     'asunto' => $datos['asunto'],
                     //osTicket solo interpreta el mensaje como html si viene en formato
                     //RFC2397 con charset explicito; sin eso guarda las etiquetas literales
                     //o corrompe los acentos (ver Format::parseRfc2397 en osTicket)
-                    'mensaje' => 'data:text/html;charset=utf-8,'.$datos['mensaje'],
+                    'mensaje' => 'data:text/html;charset=utf-8,'.$this->encabezadoUsuario($user).$datos['mensaje'],
+                    'reply_to' => $user->getCorreo(),
                 ];
                 if($user->getTelefono() != null && $user->getTelefono() != ""){
                     $envio['telefono'] = $user->getTelefono();
@@ -155,7 +205,8 @@ class SoporteController extends AbstractController
         return $this->render('soporte/new.html.twig', [
             'pagina' => $this->nombrePagina($moduloPerRepository),
             'datos' => $datos,
-            'correo' => $user->getCorreo(),
+            'correo' => $correoEmpresa,
+            'correoRespuesta' => $user->getCorreo(),
             'temas' => $soporteTicket->catalogoItems('temas', $user),
         ]);
     }
@@ -177,10 +228,16 @@ class SoporteController extends AbstractController
     }
 
     #[Route(path: '/{numero}', name: 'soporte_show', methods: ['GET'], requirements: ['numero' => '\d+'])]
-    public function show($numero, SoporteTicket $soporteTicket, ModuloPerRepository $moduloPerRepository): Response
+    public function show($numero, SoporteTicket $soporteTicket, ModuloPerRepository $moduloPerRepository, EmpresaRepository $empresaRepository): Response
     {
         $this->denyAccessUnlessGranted('view', 'soporte');
         $user = $this->getUser();
+        $correoEmpresa = $this->correoEmpresa($empresaRepository);
+        if($correoEmpresa === null){
+            $this->addFlash('error', self::MENSAJE_SIN_CORREO);
+
+            return $this->redirectToRoute('soporte_index');
+        }
 
         $respuesta = $soporteTicket->detalleTicket($numero, $user);
         if(!$respuesta['exito']){
@@ -196,8 +253,8 @@ class SoporteController extends AbstractController
 
         //la api no filtra el detalle por dueño: el control de quien puede verlo va aca
         $correoTicket = isset($ticket['usuario']['email']) ? $ticket['usuario']['email'] : null;
-        if($correoTicket === null || strcasecmp($correoTicket, $user->getCorreo()) !== 0){
-            $this->addFlash('error', 'El ticket N° '.$numero.' no está asociado a su usuario.');
+        if($correoTicket === null || strcasecmp($correoTicket, $correoEmpresa) !== 0){
+            $this->addFlash('error', 'El ticket N° '.$numero.' no está asociado a su empresa.');
 
             return $this->redirectToRoute('soporte_index');
         }
@@ -209,10 +266,16 @@ class SoporteController extends AbstractController
     }
 
     #[Route(path: '/{numero}/responder', name: 'soporte_responder', methods: ['POST'], requirements: ['numero' => '\d+'])]
-    public function responder($numero, Request $request, SoporteTicket $soporteTicket): Response
+    public function responder($numero, Request $request, SoporteTicket $soporteTicket, EmpresaRepository $empresaRepository): Response
     {
         $this->denyAccessUnlessGranted('create', 'soporte');
         $user = $this->getUser();
+        $correoEmpresa = $this->correoEmpresa($empresaRepository);
+        if($correoEmpresa === null){
+            $this->addFlash('error', self::MENSAJE_SIN_CORREO);
+
+            return $this->redirectToRoute('soporte_show', ['numero' => $numero]);
+        }
 
         $mensajeHtml = trim($request->request->get('mensaje_html', ''));
 
@@ -235,9 +298,9 @@ class SoporteController extends AbstractController
 
         //mismo formato RFC2397 que crearTicket: sin el charset explicito osTicket guarda
         //las etiquetas html literales o corrompe los acentos (ver Format::parseRfc2397 en osTicket)
-        $mensaje = 'data:text/html;charset=utf-8,'.$mensajeHtml;
+        $mensaje = 'data:text/html;charset=utf-8,'.$this->encabezadoUsuario($user).$mensajeHtml;
 
-        $respuesta = $soporteTicket->responderTicket($numero, $user->getCorreo(), $mensaje, $adjuntos, $user);
+        $respuesta = $soporteTicket->responderTicket($numero, $correoEmpresa, $mensaje, $adjuntos, $user);
         if($respuesta['exito']){
             $this->addFlash('success', 'Respuesta enviada correctamente.');
         }else{

@@ -82,7 +82,7 @@
                         </div>
                         <div class="col-10">
                             <div class="alert alert-danger" role="alert" style="display: none;">
-                                Debe subir una imagen para poder ingresar pago.
+                                Debe subir una imagen o PDF para poder ingresar pago.
                             </div>
                         </div>
                     </div>
@@ -99,8 +99,8 @@
                         <button class="dz-button" type="button">
                         <div class="dropzone-previews">
                
-                            Arrastra el comprobante de pago o haz click <strong>aquí</strong> para buscar la imagen
-                            <p>Solo acepta <strong>.jpg, .gif y png</strong></p>
+                            Arrastra el comprobante de pago o haz click <strong>aquí</strong> para buscar la imagen o PDF
+                            <p>Solo acepta <strong>.jpg, .gif, .png y .pdf</strong></p>
                         </div>
                     </button>
                     </div>
@@ -230,7 +230,7 @@
             this.on("errormultiple", function(files, response) {
                 // Gets triggered when there was an error sending the files.
                 // Maybe show form again, and notify user of error
-                alert("Error, la imagen no se puede subir. Intenta bajar el peso de esta");
+                alert(typeof response === 'string' && response.length < 200 ? response : "Error, el archivo no se puede subir. Intenta bajar el peso de este");
             });
             
             this.on("success", function(file, serverResponse) {

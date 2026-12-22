@@ -559,76 +559,58 @@ class PagoController extends AbstractController
 
     #[Route("/upload", name: "pago_upload", methods: ["GET","POST"])]
     public function upload(Request $request){
-        $brochureFile = $_FILES['file']['name'][0];
-            
-        // this condition is needed because the 'brochure' field is not required
-        // so the PDF file must be processed only when a file is uploaded
-        if ($brochureFile) {
+        $nombre = basename($_FILES['file']['name'][0] ?? '');
+        $source = $_FILES['file']['tmp_name'][0] ?? '';
 
-
-            $fichero_subido = $this->getParameter('url_root').
-            $this->getParameter('img_pagos') . basename($_FILES['file']['name'][0]);
-            
-           /* if (move_uploaded_file($_FILES['file']['tmp_name'][0], $fichero_subido)) {
-                echo "El fichero es válido y se subió con éxito.\n";
-            } else {
-                echo "¡Posible ataque de subida de ficheros!\n";
-            }*/
-
-            //echo filesize($_FILES['file']['tmp_name'][0]);
-            $source=$_FILES['file']['tmp_name'][0];
-            $imgInfo = getimagesize($source); 
-            
-            $mime = $imgInfo['mime']; 
-             
-            // Creamos una imagen
-            switch($mime){ 
-                case 'image/jpeg': 
-                    $image = imagecreatefromjpeg($source); 
-                    break; 
-                case 'image/png': 
-                    $image = imagecreatefrompng($source); 
-                    break; 
-                case 'image/gif': 
-                    $image = imagecreatefromgif($source); 
-                    break; 
-                default: 
-                    $image = imagecreatefromjpeg($source); 
-            } 
-
-            $quality=100;
-            if(filesize($_FILES['file']['tmp_name'][0])>1000000){
-                $quality=75;
-            }
-            if(filesize($_FILES['file']['tmp_name'][0])>2000000){
-                $quality=60;
-            }
-            if(filesize($_FILES['file']['tmp_name'][0])>3000000){
-                $quality=50;
-            }
-            if(filesize($_FILES['file']['tmp_name'][0])>4000000){
-                $quality=40;
-            }
-            // Guardamos la imagen
-            imagejpeg($image, $fichero_subido, $quality); 
-            /*
-            $originalFilename = pathinfo($brochureFile->getClientOriginalName(), PATHINFO_FILENAME);
-            // this is needed to safely include the file name as part of the URL
-            $safeFilename = transliterator_transliterate('Any-Latin; Latin-ASCII; [^A-Za-z0-9_] remove; Lower()',$originalFilename);
-            $newFilename = $safeFilename.'-'.uniqid().'.'.$brochureFile->guessExtension();
-
-            // Move the file to the directory where brochures are stored
-            echo $this->getParameter('url_root').
-            $this->getParameter('pagos');
-            $brochureFile->move($this->getParameter('url_root').
-                $this->getParameter('pagos'),
-                $newFilename
-            );
-            */
+        // Si se supera upload_max_filesize / post_max_size no llega el archivo temporal
+        if ($nombre === '' || !is_uploaded_file($source)) {
+            return new Response('No se pudo subir el archivo. Revisa que no sea demasiado pesado.', Response::HTTP_BAD_REQUEST);
         }
 
+        $destino = $this->getParameter('url_root').$this->getParameter('img_pagos').$nombre;
+        $extension = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($source);
 
-        return $this->redirectToRoute('pago_index');
+        // Los PDF se guardan tal cual (sin recomprimir)
+        if ($mime === 'application/pdf' && $extension === 'pdf') {
+            if (!move_uploaded_file($source, $destino)) {
+                return new Response('No se pudo guardar el archivo.', Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
+
+            return new Response('OK');
+        }
+
+        // La extensión se valida porque el nombre lo define el cliente y queda en una carpeta pública
+        $creadores = [
+            'image/jpeg' => 'imagecreatefromjpeg',
+            'image/png' => 'imagecreatefrompng',
+            'image/gif' => 'imagecreatefromgif',
+        ];
+        if (!isset($creadores[$mime]) || !in_array($extension, ['jpg', 'jpeg', 'png', 'gif'], true)) {
+            return new Response('Formato no permitido. Solo se aceptan archivos .jpg, .gif, .png y .pdf.', Response::HTTP_BAD_REQUEST);
+        }
+
+        // Creamos una imagen
+        $image = $creadores[$mime]($source);
+
+        $peso = filesize($source);
+        $quality = 100;
+        if ($peso > 4000000) {
+            $quality = 40;
+        } elseif ($peso > 3000000) {
+            $quality = 50;
+        } elseif ($peso > 2000000) {
+            $quality = 60;
+        } elseif ($peso > 1000000) {
+            $quality = 75;
+        }
+
+        // Guardamos la imagen
+        if (!$image || !imagejpeg($image, $destino, $quality)) {
+            return new Response('No se pudo procesar la imagen.', Response::HTTP_BAD_REQUEST);
+        }
+
+        return new Response('OK');
     }
     #[Route("/genera_cuotas", name: "pago_generacuotas", methods: ["GET","POST"])]
     public function generaCuotas(CuotaRepository $cuotaRepository,ContratoRepository $contratoRepository): Response
@@ -983,7 +965,7 @@ class PagoController extends AbstractController
         if ($exigeDte && $form->isSubmitted()) {
             $comp2 = (string) $form->get('comprobante2')->getData();
             if ($comp2 === '' || $comp2 === 'nodisponible.png') {
-                $form->get('comprobante2')->addError(new FormError('Debe subir la imagen del comprobante 2.'));
+                $form->get('comprobante2')->addError(new FormError('Debe subir la imagen o PDF del comprobante 2.'));
             }
             if (!$form->get('tipoDocumento')->getData()) {
                 $form->get('tipoDocumento')->addError(new FormError('Debe seleccionar el tipo de documento.'));

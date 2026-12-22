@@ -61,6 +61,7 @@ class EmpresaType extends AbstractType
             ->add('smtpPassword', PasswordType::class, ['required' => false, 'mapped' => false])
             ->add('smtpRemitenteCorreo', EmailType::class, ['required' => false])
             ->add('smtpRemitenteNombre', null, ['required' => false])
+            ->add('soporteCorreo', EmailType::class, ['required' => false])
             ->add('edapiKey', null, ['required' => false])
             ->add('edapiClienteGuid', null, ['required' => false])
             ->add('edapiLlavePrivada', TextareaType::class, ['required' => false, 'mapped' => false])

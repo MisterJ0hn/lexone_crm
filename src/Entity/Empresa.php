@@ -110,6 +110,14 @@ class Empresa
     #[ORM\Column(type: "string", length: 150, nullable: true)]
     private ?string $smtpRemitenteNombre = null;
 
+    /**
+     * Correo general de la empresa para el módulo de soporte: con este correo se valida
+     * y se crean los tickets, sin importar qué usuario los cree (el usuario real y su
+     * correo de respuesta van en el encabezado del mensaje).
+     */
+    #[ORM\Column(type: "string", length: 255, nullable: true)]
+    private ?string $soporteCorreo = null;
+
     #[ORM\OneToMany(targetEntity: Cuenta::class, mappedBy: "empresa")]
     private $cuentas;
 
@@ -873,6 +881,9 @@ class Empresa
 
     public function getSmtpRemitenteNombre(): ?string { return $this->smtpRemitenteNombre; }
     public function setSmtpRemitenteNombre(?string $smtpRemitenteNombre): self { $this->smtpRemitenteNombre = $smtpRemitenteNombre; return $this; }
+
+    public function getSoporteCorreo(): ?string { return $this->soporteCorreo; }
+    public function setSoporteCorreo(?string $soporteCorreo): self { $soporteCorreo = $soporteCorreo !== null ? trim($soporteCorreo) : null; $this->soporteCorreo = $soporteCorreo === '' ? null : $soporteCorreo; return $this; }
 
     /** El SMTP se puede usar si tiene servidor, puerto y un remitente válido. */
     public function tieneSmtp(): bool

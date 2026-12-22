@@ -128,6 +128,15 @@
                     {{ form_row(form.smtpRemitenteNombre,{'label':false,'attr':{'class':'form-control','autocomplete':'off'}})}}
                 </div>
             </div>
+            <hr>
+            <h1>Soporte</h1>
+            <small class="text_mute d-block">Correo general de la empresa para el módulo de soporte. Todos los usuarios crean sus tickets con este correo; si está vacío no podrán crear tickets.</small>
+            <div class="row mt-3">
+                <div class="col-sm-6 col-md-4">
+                    <small class="text_mute">Correo general de soporte</small>
+                    {{ form_row(form.soporteCorreo,{'label':false,'attr':{'class':'form-control','autocomplete':'off','placeholder':'soporte@ejemplo.cl'}})}}
+                </div>
+            </div>
             <button class="btn btn-primary">{{ button_label|default('Guardar') }}</button>
 
             <script src="/assets/rut-format.js?v={{ 'now'|date('YmdH') }}"></script>
