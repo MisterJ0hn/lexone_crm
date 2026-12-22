@@ -571,6 +571,11 @@ class PagoController extends AbstractController
         $extension = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($source);
 
+        // El comprobante 2 solo admite PDF
+        if ($request->query->getBoolean('solo_pdf') && ($mime !== 'application/pdf' || $extension !== 'pdf')) {
+            return new Response('Formato no permitido. El comprobante 2 solo acepta archivos .pdf.', Response::HTTP_BAD_REQUEST);
+        }
+
         // Los PDF se guardan tal cual (sin recomprimir)
         if ($mime === 'application/pdf' && $extension === 'pdf') {
             if (!move_uploaded_file($source, $destino)) {
@@ -960,12 +965,21 @@ class PagoController extends AbstractController
         // Desde "verpagos" el botón del comprobante 2 sin imagen llega con ?comprobante2=1:
         // se exige subir la imagen e indicar tipo de documento y N° boleta/factura.
         $exigeDte = $request->query->getBoolean('comprobante2');
+        $comp2Anterior = (string) $pago->getComprobante2();
         $form->handleRequest($request);
+
+        // Un comprobante 2 nuevo debe ser PDF; las imágenes ya guardadas se conservan.
+        if ($form->isSubmitted()) {
+            $comp2 = (string) $form->get('comprobante2')->getData();
+            if (!in_array($comp2, ['', 'nodisponible.png', $comp2Anterior], true) && strtolower(pathinfo($comp2, PATHINFO_EXTENSION)) !== 'pdf') {
+                $form->get('comprobante2')->addError(new FormError('El comprobante 2 solo acepta archivos PDF.'));
+            }
+        }
 
         if ($exigeDte && $form->isSubmitted()) {
             $comp2 = (string) $form->get('comprobante2')->getData();
             if ($comp2 === '' || $comp2 === 'nodisponible.png') {
-                $form->get('comprobante2')->addError(new FormError('Debe subir la imagen o PDF del comprobante 2.'));
+                $form->get('comprobante2')->addError(new FormError('Debe subir el PDF del comprobante 2.'));
             }
             if (!$form->get('tipoDocumento')->getData()) {
                 $form->get('tipoDocumento')->addError(new FormError('Debe seleccionar el tipo de documento.'));

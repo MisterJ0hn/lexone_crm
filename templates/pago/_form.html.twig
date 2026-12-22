@@ -82,7 +82,7 @@
                         </div>
                         <div class="col-10">
                             <div class="alert alert-danger" role="alert" style="display: none;">
-                                Debe subir una imagen o PDF para poder ingresar pago.
+                                Debe subir {{ etapa==2 ? 'un PDF' : 'una imagen o PDF' }} para poder ingresar pago.
                             </div>
                         </div>
                     </div>
@@ -99,8 +99,13 @@
                         <button class="dz-button" type="button">
                         <div class="dropzone-previews">
                
+                            {% if etapa==2 %}
+                            Arrastra el comprobante de pago o haz click <strong>aquí</strong> para buscar el PDF
+                            <p>Solo acepta <strong>.pdf</strong></p>
+                            {% else %}
                             Arrastra el comprobante de pago o haz click <strong>aquí</strong> para buscar la imagen o PDF
                             <p>Solo acepta <strong>.jpg, .gif, .png y .pdf</strong></p>
+                            {% endif %}
                         </div>
                     </button>
                     </div>
@@ -166,7 +171,8 @@
 
     var newName;
     Dropzone.options.myAwesomeDropzone = { // The camelized version of the ID of the form element
-        url: "{{path('pago_upload')}}",
+        // El comprobante 2 (etapa 2) solo admite PDF
+        url: "{{ path('pago_upload', etapa==2 ? {'solo_pdf': 1} : {}) }}",
         // The configuration we've talked about above
         autoProcessQueue: false,
         uploadMultiple: true,
@@ -239,6 +245,14 @@
                 $("#my-awesome-dropzone").submit();
             });
             this.on("addedfile", function(file) {
+                {% if etapa==2 %}
+                if (!/\.pdf$/i.test(file.name)) {
+                    newName = null;
+                    this.removeFile(file);
+                    alert("Formato no permitido. El comprobante 2 solo acepta archivos .pdf.");
+                    return;
+                }
+                {% endif %}
 
                 // Create the remove button
                 $("{% if etapa==2 %}.comprobante2{% else %}.comprobante{% endif %}").val(newName);

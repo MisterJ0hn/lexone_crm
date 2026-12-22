@@ -156,12 +156,13 @@
                                 <input type="date" name="fecha" id="pendienteFecha" class="form-control" required>
                                 <small class="form-text text-muted">Se agrega como evento de todo el día en tu Google Calendar (si está conectado).</small>
                             </div>
-                            {# El WhatsApp solo se ofrece en el nivel alto: la API lo rechaza en los demás. #}
-                            <div id="pendienteWhatsapp" style="display:none">
+                            {# La API solo acepta WhatsApp en el nivel alto: al marcarlo, el nivel pasa a "Alto". #}
+                            <div>
                                 <hr>
                                 <div class="custom-control custom-checkbox mb-2">
                                     <input type="checkbox" class="custom-control-input" id="pendienteNotificar" name="notificar_whatsapp" value="1">
                                     <label class="custom-control-label" for="pendienteNotificar">Notificar por WhatsApp</label>
+                                    <small class="form-text text-muted">Solo para pendientes de nivel alto: al marcarlo, el nivel cambia a "Alto".</small>
                                 </div>
                                 <div class="form-row" id="pendienteWhatsappDatos" style="display:none">
                                     <div class="col-md-6 form-group">
@@ -189,13 +190,16 @@
                     var $nivel = $('#pendienteNivel');
                     var $notificar = $('#pendienteNotificar');
                     function sincronizar() {
-                        var alto = $nivel.val() === 'alto';
-                        $('#pendienteWhatsapp').toggle(alto);
-                        if (!alto) { $notificar.prop('checked', false); }
-                        $('#pendienteWhatsappDatos').toggle(alto && $notificar.is(':checked'));
+                        $('#pendienteWhatsappDatos').toggle($notificar.is(':checked'));
                     }
-                    $nivel.on('change', sincronizar);
-                    $notificar.on('change', sincronizar);
+                    $nivel.on('change', function () {
+                        if ($nivel.val() !== 'alto') { $notificar.prop('checked', false); }
+                        sincronizar();
+                    });
+                    $notificar.on('change', function () {
+                        if ($notificar.is(':checked')) { $nivel.val('alto'); }
+                        sincronizar();
+                    });
                     $('.btn-pendiente').on('click', function () {
                         $('#formPendiente').attr('action', $(this).data('action'));
                         $('#pendienteToken').val($(this).data('token'));
