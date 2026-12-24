@@ -1313,7 +1313,10 @@
         casing: 'upper',
         clearIncomplete: false,
         numericInput: true,
-        positionCaretOnClick: 'none'
+        positionCaretOnClick: 'none',
+        // Sin esto, un espacio pegado se convierte en "K" y corre los dígitos.
+        onBeforePaste: $.limpiarRut,
+        onBeforeMask: $.limpiarRut
     });
 
     $('.telefonoCliente').inputmask({

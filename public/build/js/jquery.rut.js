@@ -30,7 +30,7 @@
 
 	//private methods
 	function clearFormat(value) {
-		return value.replace(/[\.\-\_]/g, "");
+		return String(value).replace(/[^0-9kK]/g, "");
 	}
 
 	function format(value, useThousandsSeparator) {
@@ -158,6 +158,11 @@
 	$.formatRut = function (rut, useThousandsSeparator) {
 		if(useThousandsSeparator===undefined) { useThousandsSeparator = true; }
 		return format(rut, useThousandsSeparator);
+	};
+
+	// Deja sólo dígitos y K: descarta espacios, puntos, guiones y texto pegado.
+	$.limpiarRut = function(rut) {
+		return clearFormat(rut).toUpperCase();
 	};
 
 	$.computeDv = function(rut){

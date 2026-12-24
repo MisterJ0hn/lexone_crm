@@ -57,7 +57,7 @@
 <script src="/build/adminlte/plugins/fullcalendar-bootstrap/main.min.js"></script>
 <!-- bootstrap color picker -->
 <script src="/build/adminlte/plugins/bootstrap-colorpicker/js/bootstrap-colorpicker.min.js"></script>
-<script src="/build/js/jquery.rut.js"></script>
+<script src="/build/js/jquery.rut.js?v=2"></script>
 <script src="/build/js/jquery.number.js"></script>
 <script src="/build/js/howler.min.js"></script>
 
@@ -628,6 +628,11 @@
                 });*/
                 $("#usuario_rut").inputmask({
                     mask:"9{1,2}.9{3}.9{3}-(9|k|K)",
+                    casing: "upper",
+                    numericInput: true,
+                    positionCaretOnClick: "none",
+                    onBeforePaste: $.limpiarRut,
+                    onBeforeMask: $.limpiarRut
                 });
                 $('.date').daterangepicker({
           
