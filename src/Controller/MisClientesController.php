@@ -198,10 +198,10 @@ class MisClientesController extends AbstractController
                 $materias[$causa->getMateria()->getId()] = $causa->getMateria()->getNombre();
             }
             if ($causa->getServicio()) {
-                $servicios[$causa->getServicio()->getId()] = $causa->getServicio()->getNombre();
+                $servicios[$causa->getId()] = $causa->getServicio()->getNombre();
             }
             if ($causa->getUsuario()) {
-                $usuarios[$causa->getUsuario()->getId()] = $causa->getUsuario()->getNombre();
+                $usuarios[$causa->getId()] = $causa->getUsuario()->getNombre();
             }
             if ($causa->getLetra() || $causa->getRol() || $causa->getAnio()) {
                 $rits[] = $causa->getLetra() . '-' . $causa->getRol() . '-' . $causa->getAnio();

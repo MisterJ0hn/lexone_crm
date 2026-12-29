@@ -10,8 +10,8 @@
 {% set sfx = cliente ? '_c' ~ cliente.id : '' %}
 {% set tituloNotas = cliente ? 'Observaciones de ' ~ cliente.nombre : 'Observaciones del contrato' %}
 {% set itemsNotas = [] %}
-{# notas viene del más reciente al más antiguo: se invierte para listar de menor a mayor #}
-{% for nota in notas|reverse %}
+{# notas ya viene ordenado del más reciente al más antiguo (ver ContratoController::notasDelContrato) #}
+{% for nota in notas %}
     {% set itemsNotas = itemsNotas|merge([{
         fecha: nota.fechaRegistro,
         titulo: '',
@@ -57,7 +57,7 @@
             </form>
 
             <h6 class="text-muted text-uppercase mb-3" style="letter-spacing:.04em;">Historial</h6>
-            {{ include('components/_timeline.html.twig', {items: itemsNotas}) }}
+            {{ include('components/_timeline.html.twig', {items: itemsNotas, descendente: true}) }}
         </div>
     </aside>
 </div>

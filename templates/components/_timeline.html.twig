@@ -1,8 +1,9 @@
 {#
-  Línea de tiempo (estilo AdminLTE) agrupada por día, de lo más reciente a lo más antiguo.
+  Línea de tiempo (estilo AdminLTE) agrupada por día, de lo más antiguo a lo más reciente (o al revés con descendente).
   Variables:
     items   lista de {fecha: DateTime|null, titulo: string, usuario: string, texto: string, archivo?: {url, nombre}, icono?: 'fa-comment'}
-            en orden cronológico: se muestra de lo más antiguo a lo más reciente.
+            el componente las ordena por fecha.
+    descendente (opcional, false) true = de lo más reciente a lo más antiguo.
     origen  (opcional) {fecha, etiqueta}: hito inicial que se muestra primero (p. ej. la carga de la agenda).
 #}
 {% if items|length or origen is defined and origen %}
@@ -15,7 +16,8 @@
         </div>
     {% endif %}
     {% set diaActual = null %}
-    {% for item in items|sort((a, b) => (a.fecha ? a.fecha.timestamp : 0) <=> (b.fecha ? b.fecha.timestamp : 0)) %}
+    {% set sentido = descendente|default(false) ? -1 : 1 %}
+    {% for item in items|sort((a, b) => sentido * ((a.fecha ? a.fecha.timestamp : 0) <=> (b.fecha ? b.fecha.timestamp : 0))) %}
         {% set dia = item.fecha ? item.fecha|date('d-m-Y') : '' %}
         {% if dia != diaActual %}
             {% set diaActual = dia %}
